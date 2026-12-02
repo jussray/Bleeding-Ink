@@ -6,10 +6,10 @@ import worker from '../src/worker.js';
 const configText = await readFile(new URL('../wrangler.jsonc', import.meta.url), 'utf8');
 const config = JSON.parse(configText.replace(/^\s*\/\/.*$/gm, ''));
 
-test('preserves existing Worker and binds only staged public assets', () => {
+test('preserves the existing deployed website asset root, not the local design build', () => {
   assert.equal(config.name, 'bleeding-ink');
   assert.equal(config.main, 'src/worker.js');
-  assert.equal(config.assets.directory, './dist');
+  assert.equal(config.assets.directory, './website');
   assert.equal(config.assets.binding, 'ASSETS');
   assert.equal(config.observability.enabled, true);
   assert.deepEqual(config.triggers.crons, ['17 13 * * *']);

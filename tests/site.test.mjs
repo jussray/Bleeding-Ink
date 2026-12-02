@@ -24,8 +24,9 @@ test('smoke colors remain manual, and core animation is present',()=>{
   assert.ok(!html.includes("drop.addEventListener('animationiteration'"));
   assert.ok(html.includes('drawWisps(time)'));
 });
-test('schema and crawler policies were not extended for this UI task',()=>{
-  assert.ok(html.includes('application/ld+json')); // Existing, unchanged; not a new SEO feature.
+test('unverified structured business metadata stays out of the prelaunch draft',()=>{
+  assert.ok(!html.includes('application/ld+json'));
+  assert.ok(!html.includes('https://[domain]'));
   assert.ok(!html.includes('"@type": "FAQPage"'));
 });
 
