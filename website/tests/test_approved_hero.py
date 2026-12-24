@@ -55,6 +55,21 @@ class ApprovedHeroTests(unittest.TestCase):
             self.assertIn(route,anchors)
             self.assertIn(route[1:],actual_ids)
 
+    def test_home_is_approved_hero_and_existing_sections_are_named_views(self):
+        self.assertNotIn('Scroll to enter',self.html)
+        self.assertIn('class="hero studio-view"',self.html)
+        for marker in ('about-view','gallery-view','book-view','contact-view'):
+            self.assertIn(marker,self.html)
+        for old_id in ('top','about','experience','artists','baskets','book','visit','reviews','contact'):
+            self.assertTrue(any(attrs.get('id')==old_id for _,attrs in self.elements),old_id)
+            self.assertIn('#'+old_id,self.html)
+        self.assertIn('body:not(:has(#about:target',self.html)
+        self.assertIn('.studio-view{display:none}',self.html)
+        self.assertIn('body:has(#artists:target,#baskets:target) .gallery-view',self.html)
+        self.assertIn('body:has(#visit:target,#reviews:target,#contact:target',self.html)
+        self.assertIn('<noscript><style>',self.html)
+        self.assertIn("window.addEventListener?.('hashchange',routeChanged)",self.html)
+
     def test_reduced_motion_and_no_second_puddle_or_smoke_animation(self):
         self.assertIn('prefers-reduced-motion: reduce',self.html)
         self.assertIn("video.removeAttribute('src');video.load();",self.html)
