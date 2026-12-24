@@ -70,6 +70,21 @@ class ApprovedHeroTests(unittest.TestCase):
         self.assertIn('<noscript><style>',self.html)
         self.assertIn("window.addEventListener?.('hashchange',routeChanged)",self.html)
 
+    def test_smoke_color_controls_are_separate_from_original_media_and_navigation(self):
+        for layer in ('smokeTintA','smokeTintB'):
+            self.assertTrue(any(tag=='div' and a.get('id')==layer and a.get('aria-hidden')=='true' for tag,a in self.elements))
+        for button in ('smokeColor','smokePause'):
+            self.assertTrue(any(tag=='button' and a.get('id')==button and a.get('aria-controls')=='heroMedia' for tag,a in self.elements))
+        self.assertIn('mix-blend-mode:color',self.html)
+        self.assertIn('clip-path:polygon(60% 15%,100% 15%,100% 80%,72% 80%,72% 74%,84% 71%,90% 58%,90% 44%,58% 41%)',self.html)
+        self.assertIn('pointer-events:none',self.html)
+        self.assertNotIn('hue-rotate(',self.html)
+        self.assertIn("smokeArt.addEventListener('click'",self.html)
+        self.assertIn("window.setInterval(()=>nextSmoke(),6000)",self.html)
+        self.assertIn("phase!=='ended'||routeHref()!=='#top'",self.html)
+        self.assertIn("smokeArt.classList.toggle('smoke-static',reduced.matches||smokePaused||phase==='paused')",self.html)
+        self.assertIn('transition:none!important',self.html)
+
     def test_reduced_motion_and_no_second_puddle_or_smoke_animation(self):
         self.assertIn('prefers-reduced-motion: reduce',self.html)
         self.assertIn("video.removeAttribute('src');video.load();",self.html)

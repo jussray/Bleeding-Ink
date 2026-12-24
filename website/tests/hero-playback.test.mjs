@@ -8,7 +8,7 @@ import vm from 'node:vm';
 const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
 const source=html.match(/<script>([\s\S]*?)<\/script>/)[1];
 class Element {
-  constructor(){this.attrs=new Map();this.events=new Map();this.classList={add(){},remove(){},toggle(){}};this.hidden=false;this.textContent='';this.open=false}
+  constructor(){this.attrs=new Map();this.events=new Map();const classes=new Set(),styles=new Map();this.classList={add:n=>classes.add(n),remove:n=>classes.delete(n),toggle:(n,force)=>{const use=force??!classes.has(n);if(use)classes.add(n);else classes.delete(n);return use},contains:n=>classes.has(n)};this.style={setProperty:(k,v)=>styles.set(k,v),getPropertyValue:k=>styles.get(k)||''};this.hidden=false;this.textContent='';this.open=false}
   addEventListener(name,cb){this.events.set(name,cb)}
   dispatch(name,event={}){return this.events.get(name)?.(event)}
   setAttribute(k,v){this.attrs.set(k,String(v))}
@@ -19,8 +19,8 @@ class Element {
   showModal(){this.open=true}
   close(){this.open=false}
 }
-function fixture({reduced=false,rejectPlayback=false,deferPlayback=false,frameCallbacks=true,manualFrame=false,readyState=2,hash=''}={}){
-  const ids=['year','menuBtn','mobileNav','bookingButton','bookingDialog','modalClose','modalDone','heroVideo','heroPoster','heroMotion'];
+function fixture({reduced=false,rejectPlayback=false,deferPlayback=false,frameCallbacks=true,manualFrame=false,readyState=2,hash='',smokeSupported=true}={}){
+  const ids=['year','menuBtn','mobileNav','bookingButton','bookingDialog','modalClose','modalDone','heroVideo','heroPoster','heroMotion','heroMedia','smokeTintA','smokeTintB','smokeColor','smokePause','smokeStatus'];
   const elements=Object.fromEntries(ids.map(id=>[id,new Element()]));
   const {heroVideo:video,heroPoster:poster,heroMotion:motion}=elements;
   video.hidden=true;motion.hidden=true;video.dataset={src:'assets/hero-v10.mp4'};video.paused=true;video.ended=false;video.currentTime=0;video.playCalls=0;video.readyState=readyState;
@@ -31,20 +31,22 @@ function fixture({reduced=false,rejectPlayback=false,deferPlayback=false,frameCa
     if(deferPlayback)return new Promise((resolve,reject)=>{resolvePlay=()=>{video.paused=false;video.ended=false;resolve()};rejectPlay=()=>reject(Error('autoplay denied'))});
     video.paused=false;video.ended=false;return Promise.resolve();};
   video.pause=()=>{video.paused=true};video.load=()=>{};
-  let nextId=0;const frames=new Map(),timers=new Map();
+  let nextId=0;const frames=new Map(),timers=new Map(),intervals=new Map();
   if(frameCallbacks){
     video.requestVideoFrameCallback=cb=>{const id=++nextId;frames.set(id,cb);if(!manualFrame)setImmediate(()=>{const f=frames.get(id);frames.delete(id);f?.()});return id};
     video.cancelVideoFrameCallback=id=>frames.delete(id);
   }
   const frame=()=>{for(const [id,cb] of [...frames]){frames.delete(id);cb()}};
   const fallback=()=>{for(const [id,cb] of [...timers]){timers.delete(id);cb()}};
-  const timing={requestAnimationFrame:cb=>setImmediate(cb),cancelAnimationFrame:id=>clearImmediate(id),setTimeout:cb=>{const id=++nextId;timers.set(id,cb);return id},clearTimeout:id=>timers.delete(id)};
+  const timing={requestAnimationFrame:cb=>setImmediate(cb),cancelAnimationFrame:id=>clearImmediate(id),setTimeout:cb=>{const id=++nextId;timers.set(id,cb);return id},clearTimeout:id=>timers.delete(id),setInterval:(cb,ms)=>{const id=++nextId;intervals.set(id,{cb,ms});return id},clearInterval:id=>intervals.delete(id)};
   const preference={matches:reduced,addEventListener(_,cb){this.change=cb}};
   const document={getElementById:id=>elements[id],querySelectorAll:()=>[],documentElement:{classList:{add(){}}}};
   const location={hash}, listeners=new Map();
-  vm.runInNewContext(source,{document,window:{matchMedia:()=>preference,location,addEventListener:(name,cb)=>listeners.set(name,cb),...timing},Date});
+  vm.runInNewContext(source,{document,window:{matchMedia:()=>preference,CSS:{supports:()=>smokeSupported},location,addEventListener:(name,cb)=>listeners.set(name,cb),...timing},Date});
   const navigate=hash=>{location.hash=hash;listeners.get('hashchange')?.()};
-  return {video,poster,motion,preference,elements,navigate,resolvePlay:()=>resolvePlay?.(),rejectPlay:()=>rejectPlay?.(),frame,fallback};
+  const smokeTick=()=>{for(const i of [...intervals.values()])i.cb()};
+  const smokeTone=()=>[elements.smokeTintA,elements.smokeTintB].find(layer=>layer.classList.contains('active'))?.style.getPropertyValue('--smoke-tone')||null;
+  return {video,poster,motion,preference,elements,navigate,smokeTick,smokeTone,intervals,resolvePlay:()=>resolvePlay?.(),rejectPlay:()=>rejectPlay?.(),frame,fallback};
 }
 const tick=async()=>{await new Promise(resolve=>setImmediate(resolve));await new Promise(resolve=>setImmediate(resolve));};
 
@@ -140,4 +142,65 @@ test('back/forward between studio views cannot expose stale hero frames',async()
   f.resolvePlay();await tick();f.frame();
   assert.equal(f.poster.hidden,false);
   assert.equal(f.video.getAttribute('src'),null);
+});
+
+const endClip=f=>{f.video.ended=true;f.video.paused=true;f.video.currentTime=13;f.video.dispatch('ended')};
+
+test('original clip plays once without automatic tint, then smoky palette cycles on one clock',async()=>{
+  const f=fixture();await tick();
+  assert.equal(f.smokeTone(),null);assert.equal(f.intervals.size,0);
+  assert.equal(f.video.playCalls,1);
+  endClip(f);assert.equal(f.video.currentTime,13);
+  assert.equal(f.smokeTone(),'#9d52f0');assert.equal(f.intervals.size,1);
+  assert.equal([...f.intervals.values()][0].ms,6000);
+  f.smokeTick();assert.equal(f.smokeTone(),'#38d9ee');
+  f.smokeTick();assert.equal(f.smokeTone(),'#16cb88');
+  f.smokeTick();assert.equal(f.smokeTone(),'#f2a641');
+  f.smokeTick();assert.equal(f.smokeTone(),'#ea4cba');
+  f.smokeTick();assert.equal(f.smokeTone(),'#9d52f0');
+  assert.equal(f.video.playCalls,1);assert.equal(f.video.currentTime,13);
+});
+test('each artwork tap or accessible color button selects next color, without playing another clip',async()=>{
+  const f=fixture();await tick();
+  f.elements.heroMedia.dispatch('click');assert.equal(f.smokeTone(),'#9d52f0');
+  f.elements.heroMedia.dispatch('click');assert.equal(f.smokeTone(),'#38d9ee');
+  f.elements.smokeColor.dispatch('click');assert.equal(f.smokeTone(),'#16cb88');
+  assert.equal(f.elements.smokeStatus.textContent,'Smoke color: Emerald');
+  f.elements.menuBtn.dispatch('click');assert.equal(f.smokeTone(),'#16cb88');
+  assert.equal(f.intervals.size,0);assert.equal(f.video.playCalls,1);
+});
+test('smoke pause stops clock and transitions, resume uses one timer; replay resets original clip',async()=>{
+  const f=fixture();await tick();endClip(f);
+  f.elements.smokePause.dispatch('click');assert.equal(f.intervals.size,0);
+  assert.equal(f.elements.heroMedia.classList.contains('smoke-static'),true);
+  f.smokeTick();assert.equal(f.smokeTone(),'#9d52f0');
+  f.elements.smokeColor.dispatch('click');assert.equal(f.smokeTone(),'#38d9ee');
+  f.elements.smokePause.dispatch('click');assert.equal(f.intervals.size,1);
+  f.smokeTick();assert.equal(f.smokeTone(),'#16cb88');
+  f.motion.dispatch('click');await tick();assert.equal(f.intervals.size,0);
+  assert.equal(f.smokeTone(),null);assert.equal(f.video.currentTime,0);assert.equal(f.video.playCalls,2);
+});
+test('reduced motion starts exact still, no video or smoke clock; explicit color stays static',async()=>{
+  const f=fixture({reduced:true});await tick();
+  assert.equal(f.smokeTone(),null);assert.equal(f.video.getAttribute('src'),null);
+  assert.equal(f.intervals.size,0);assert.equal(f.elements.smokePause.hidden,true);
+  f.elements.heroMedia.dispatch('click');assert.equal(f.smokeTone(),'#9d52f0');
+  assert.equal(f.elements.heroMedia.classList.contains('smoke-static'),true);
+  f.smokeTick();assert.equal(f.smokeTone(),'#9d52f0');assert.equal(f.video.playCalls,0);
+});
+test('navigating away or changing to reduced motion clears automatic smoke and prevents background playback',async()=>{
+  const f=fixture();await tick();endClip(f);
+  f.navigate('#artists');assert.equal(f.intervals.size,0);assert.equal(f.smokeTone(),null);
+  assert.equal(f.video.getAttribute('src'),null);
+  f.elements.heroMedia.dispatch('click');assert.equal(f.smokeTone(),null);
+  f.navigate('#top');await tick();endClip(f);
+  assert.equal(f.intervals.size,1);
+  f.preference.matches=true;f.preference.change();f.smokeTick();
+  assert.equal(f.intervals.size,0);assert.equal(f.smokeTone(),null);
+  assert.equal(f.video.getAttribute('src'),null);
+});
+test('unsupported blend mode exposes no pretend control and does not alter original hero',async()=>{
+  const f=fixture({smokeSupported:false});await tick();endClip(f);
+  assert.equal(f.elements.smokeColor.hidden,true);assert.equal(f.elements.smokePause.hidden,true);
+  assert.equal(f.intervals.size,0);f.elements.heroMedia.dispatch('click');assert.equal(f.smokeTone(),null);
 });

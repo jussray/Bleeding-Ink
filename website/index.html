@@ -189,7 +189,25 @@
     .section-nav a{text-decoration:underline;text-underline-offset:5px}
     .hero-toolbar{justify-content:center}
     .hero-media{width:min(100%,1024px,calc((100svh - 130px) * .7004104))}
-    .hero-toolbar:has(.hero-motion-control[hidden]){display:none}
+    .hero-toolbar:not(:has(button:not([hidden]))){display:none}
+    /* Feathered chroma follows only the original right-hand wisps. Hand, lettering,
+       center N/drop and bottom puddle stay outside this fixed mask. */
+    .hero-media{isolation:isolate;cursor:pointer}
+    .hero-media .smoke-tint{position:absolute;inset:0;z-index:3;pointer-events:none;
+      opacity:0;mix-blend-mode:color;transition:opacity 1800ms ease-in-out;
+      clip-path:polygon(60% 15%,100% 15%,100% 80%,72% 80%,72% 74%,84% 71%,90% 58%,90% 44%,58% 41%);
+      background:
+        radial-gradient(ellipse 20% 15% at 81% 28%,var(--smoke-tone) 0%,transparent 100%),
+        radial-gradient(ellipse 11% 15% at 97% 39%,var(--smoke-accent) 6%,transparent 100%),
+        radial-gradient(ellipse 8% 15% at 97% 59%,var(--smoke-tone) 8%,transparent 100%),
+        radial-gradient(ellipse 12% 6% at 86% 75%,var(--smoke-accent) 0%,transparent 100%)}
+    .hero-media .smoke-tint.active{opacity:.88}
+    .hero-media.smoke-static .smoke-tint{transition:none}
+    @supports not (mix-blend-mode:color){.hero-media .smoke-tint{display:none}}
+    @media(prefers-reduced-motion:reduce){.hero-media .smoke-tint{transition:none!important}}
+    .hero-toolbar{flex-wrap:wrap}
+    .hero-toolbar button[hidden]{display:none!important}
+
   </style>
   <noscript><style>@media(max-width:760px){.mobile-menu-btn{display:none}.mobile-nav{display:flex;position:static}.header{position:relative}}</style></noscript>
 </head>
@@ -215,9 +233,13 @@
     <div class="hero-media" id="heroMedia">
       <img id="heroPoster" src="assets/hero-v10-poster.png" width="1024" height="1462" alt="" fetchpriority="high">
       <video id="heroVideo" data-src="assets/hero-v10.mp4" muted playsinline preload="none" width="768" height="1096" aria-hidden="true" hidden></video>
+      <div id="smokeTintA" class="smoke-tint" aria-hidden="true"></div><div id="smokeTintB" class="smoke-tint" aria-hidden="true"></div>
     </div>
     <div class="hero-toolbar">
       <button id="heroMotion" class="hero-motion-control" type="button" aria-controls="heroVideo" hidden>Play animation</button>
+      <button id="smokeColor" class="hero-motion-control" type="button" aria-controls="heroMedia" hidden>Change smoke color</button>
+      <button id="smokePause" class="hero-motion-control" type="button" aria-controls="heroMedia" hidden>Pause smoke colors</button>
+      <span id="smokeStatus" class="visually-hidden" aria-live="polite"></span>
     </div>
   </section>
 
@@ -342,6 +364,57 @@
     const motion=document.getElementById('heroMotion');
     let sequence=0, phase='still', presented=false, playConfirmed=false;
     let frameRequest=null, fallbackTimer=null, paintRequest=null, fallbackAllowed=false;
+    // Two feathered overlays crossfade without editing/looping the approved artwork.
+    const smokeArt=document.getElementById('heroMedia');
+    const smokeLayers=[document.getElementById('smokeTintA'),document.getElementById('smokeTintB')];
+    const smokeColor=document.getElementById('smokeColor'),smokePause=document.getElementById('smokePause');
+    const smokeStatus=document.getElementById('smokeStatus');
+    const smokeSupported=window.CSS?.supports('mix-blend-mode','color')!==false;
+    const smokePalette=[
+      ['Violet','#9d52f0','#db409c'],['Aurora','#38d9ee','#3d6dff'],
+      ['Emerald','#16cb88','#9ce35d'],['Ember','#f2a641','#e75a50'],
+      ['Magenta','#ea4cba','#7660f3']
+    ];
+    let smokeIndex=-1,smokeLayer=0,smokeTimer=null,smokePaused=false;
+    function stopSmokeClock(){if(smokeTimer!==null){window.clearInterval(smokeTimer);smokeTimer=null;}}
+    function resetSmoke(){
+      stopSmokeClock();
+      smokeArt.classList.add('smoke-static');
+      smokeLayers.forEach(layer=>layer.classList.remove('active'));
+      smokeIndex=-1;
+      smokeLayer=0;
+    }
+    function syncSmokeControls(){
+      smokeColor.hidden=!smokeSupported;
+      smokePause.hidden=!smokeSupported||reduced.matches;
+      smokePause.textContent=smokePaused?'Resume smoke colors':'Pause smoke colors';
+      smokeArt.classList.toggle('smoke-static',reduced.matches||smokePaused||phase==='paused');
+    }
+    function nextSmoke(manual=false){
+      if(!smokeSupported||routeHref()!=='#top')return;
+      smokeIndex=(smokeIndex+1)%smokePalette.length;
+      const [name,tone,accent]=smokePalette[smokeIndex],next=smokeLayers[smokeLayer];
+      const previous=smokeLayers[1-smokeLayer];
+      next.style.setProperty('--smoke-tone',tone);
+      next.style.setProperty('--smoke-accent',accent);
+      previous.classList.remove('active');next.classList.add('active');
+      smokeLayer=1-smokeLayer;
+      if(manual)smokeStatus.textContent='Smoke color: '+name;
+    }
+    function refreshSmokeClock(){
+      syncSmokeControls();
+      if(!smokeSupported||reduced.matches||smokePaused||phase!=='ended'||routeHref()!=='#top'){
+        stopSmokeClock();return;
+      }
+      if(smokeIndex<0)nextSmoke();
+      if(smokeTimer===null)smokeTimer=window.setInterval(()=>nextSmoke(),6000);
+    }
+    smokeColor.addEventListener('click',()=>nextSmoke(true));
+    smokeArt.addEventListener('click',()=>nextSmoke(true));
+    smokePause.addEventListener('click',()=>{
+      smokePaused=!smokePaused;refreshSmokeClock();
+    });
+
     function cancelPresentation(){
       if(frameRequest!==null&&typeof video.cancelVideoFrameCallback==='function')video.cancelVideoFrameCallback(frameRequest);
       if(fallbackTimer!==null)window.clearTimeout(fallbackTimer);
@@ -358,6 +431,7 @@
       poster.hidden=false;
       motion.hidden=reduced.matches;
       motion.textContent='Play animation';
+      stopSmokeClock();syncSmokeControls();
     }
     function reveal(attempt){
       if(attempt!==sequence||reduced.matches||phase!=='starting'||!playConfirmed||video.paused&&!video.ended)return;
@@ -365,6 +439,7 @@
       presented=true;phase=video.ended?'ended':'playing';
       poster.hidden=true;
       motion.textContent=video.ended?'Replay animation':'Pause animation';
+      refreshSmokeClock();
     }
     function fallbackFrame(){
       if(!fallbackAllowed||!playConfirmed||phase!=='starting'||video.readyState<2||paintRequest!==null)return;
@@ -396,10 +471,13 @@
     async function playClip(){
       if(reduced.matches){still();return;}
       if(phase==='starting')return;
+      if(video.ended)resetSmoke();
+      stopSmokeClock();
       const attempt=++sequence;
       cancelPresentation();
       playConfirmed=false;
       phase='starting';
+      syncSmokeControls();
       video.muted=true;
       motion.hidden=false;
       motion.textContent='Cancel animation';
@@ -410,7 +488,7 @@
       if(!video.getAttribute('src')) video.src=video.dataset.src;
       try{
         await video.play();
-        if(attempt!==sequence)return;
+        if(attempt!==sequence){if(routeHref()!=='#top'||reduced.matches)video.pause();return;}
         if(reduced.matches){still();return;}
         playConfirmed=true;
         if(presented)reveal(attempt);
@@ -427,19 +505,20 @@
         phase='paused';playConfirmed=false;
         video.pause();
         motion.textContent='Resume animation';
+        refreshSmokeClock();
       }else{playClip();}
     });
     for(const event of ['loadeddata','canplay','playing','timeupdate'])video.addEventListener(event,fallbackFrame);
     video.addEventListener('ended',()=>{
       if(!video.ended)return;
       if(phase==='starting'&&video.readyState>=2)reveal(sequence);
-      if(presented){phase='ended';motion.textContent='Replay animation';}
+      if(presented){phase='ended';motion.textContent='Replay animation';refreshSmokeClock();}
       // Deliberately keep the final hero frame visible, not a reset loop.
     });
     video.addEventListener('error',still);
     // Normal hash navigation keeps old deep links and browser back/forward working.
     const routeLinks={about:'#about',experience:'#about',artists:'#artists',baskets:'#artists',book:'#book',visit:'#contact',reviews:'#contact',contact:'#contact',contactInfo:'#contact'};
-    function routeHref(){return routeLinks[(window.location?.hash||'').slice(1)]||'#top';}
+    function routeHref(){const key=(window.location?.hash||'').slice(1);return Object.hasOwn(routeLinks,key)?routeLinks[key]:'#top';}
     function syncNavigation(){
       for(const link of document.querySelectorAll('.desktop-nav a,.mobile-nav a')){
         if(link.getAttribute('href')===routeHref())link.setAttribute('aria-current','page');
@@ -448,8 +527,9 @@
     }
     function respectMotion(){
       if(reduced.matches||routeHref()!=='#top'){
-        still();if(video.hasAttribute('src')){video.removeAttribute('src');video.load();}
+        still();resetSmoke();syncSmokeControls();if(video.hasAttribute('src')){video.removeAttribute('src');video.load();}
       }else if(phase!=='playing'&&phase!=='ended'&&phase!=='starting')playClip();
+      refreshSmokeClock();
     }
     function routeChanged(){syncNavigation();respectMotion();}
     window.addEventListener?.('hashchange',routeChanged);
