@@ -104,6 +104,16 @@ class ApprovedHeroTests(unittest.TestCase):
         self.assertNotIn('clip-path:polygon(',self.html)
         self.assertNotIn('hue-rotate(',self.html)
 
+    def test_localized_welcome_glass_keeps_art_and_controls_unboxed(self):
+        self.assertIn('.header::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;',self.html)
+        self.assertIn('backdrop-filter:blur(9px) saturate(1.12)',self.html)
+        self.assertIn('mask-image:linear-gradient(#000 45%,transparent 100%)',self.html)
+        self.assertIn('.hero-toolbar::before{content:"";position:absolute;inset:-7px 0;z-index:-1;pointer-events:none;',self.html)
+        self.assertIn('backdrop-filter:blur(8px) saturate(1.12)',self.html)
+        self.assertIn('mask-image:radial-gradient(ellipse 67% 85% at 50% 100%',self.html)
+        self.assertIn('.mobile-nav.open{background:rgba(12,9,12,.48);border:0;',self.html)
+        self.assertIn('background:transparent;border:0;outline:0;box-shadow:none',self.html)
+
     def test_reduced_motion_and_no_second_puddle_or_smoke_animation(self):
         self.assertIn('prefers-reduced-motion: reduce',self.html)
         self.assertIn("video.removeAttribute('src');video.load();",self.html)

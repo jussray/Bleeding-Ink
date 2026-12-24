@@ -59,7 +59,8 @@ async function runMotion(layout,path,label,checkGeometry){
     await waitTime(page,.2);
     const geometry=await page.evaluate(()=>{
       const hero=document.querySelector('.hero'),media=document.querySelector('#heroMedia'),h=hero.getBoundingClientRect(),m=media.getBoundingClientRect(),s=getComputedStyle(media);
-      return {width:innerWidth,height:innerHeight,hero:{x:h.x,y:h.y,width:h.width,height:h.height},art:{x:m.x,y:m.y,width:m.width,height:m.height},border:s.borderWidth,shadow:s.boxShadow,mask:s.maskImage,scrollWidth:document.documentElement.scrollWidth};
+      const glass=(selector,pseudo=null)=>{const n=document.querySelector(selector),st=getComputedStyle(n,pseudo);return {backdrop:st.backdropFilter,mask:st.maskImage,bg:st.backgroundColor,border:st.borderWidth}};
+      return {headerGlass:glass('.header','::before'),toolbarGlass:glass('.hero-toolbar','::before'),headerSurface:glass('.header'),toolbarControl:glass('#heroMotion'),width:innerWidth,height:innerHeight,hero:{x:h.x,y:h.y,width:h.width,height:h.height},art:{x:m.x,y:m.y,width:m.width,height:m.height},border:s.borderWidth,shadow:s.boxShadow,mask:s.maskImage,scrollWidth:document.documentElement.scrollWidth};
     });
     receipt.checks.push({label,geometry});
     if(checkGeometry){
@@ -68,6 +69,10 @@ async function runMotion(layout,path,label,checkGeometry){
       assert.ok(geometry.art.x>=-1&&geometry.art.y>=-1&&geometry.art.x+geometry.art.width<=geometry.width+1&&geometry.art.y+geometry.art.height<=geometry.height+1,'all original art fits');
       assert.equal(geometry.border,'0px');assert.equal(geometry.shadow,'none');assert.notEqual(geometry.mask,'none');
       assert.equal(geometry.scrollWidth,geometry.width);
+      assert.match(geometry.headerGlass.backdrop,/blur\(9px\)/);assert.notEqual(geometry.headerGlass.mask,'none');
+      assert.match(geometry.toolbarGlass.backdrop,/blur\(8px\)/);assert.notEqual(geometry.toolbarGlass.mask,'none');
+      assert.equal(geometry.headerSurface.border,'0px');assert.equal(geometry.toolbarControl.border,'0px');
+      assert.equal(geometry.headerSurface.bg,'rgba(0, 0, 0, 0)');assert.equal(geometry.toolbarControl.bg,'rgba(0, 0, 0, 0)');
     }
     for(const [t,stage] of [[.2,'first'],[4,'trickle'],[7,'mid-impact-window'],[10,'late-impact-window'],[12.7,'final-untinted']]){
       await waitTime(page,t);await screen(page,label+'-'+stage);
