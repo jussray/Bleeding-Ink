@@ -64,8 +64,6 @@ jobs:
     env:
       PROOF_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
       PROOF_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-      PROOF_DIR: ${{ runner.temp }}/bleeding-ink-browser-proof
-      BASELINE_HTML: ${{ runner.temp }}/bleeding-ink-before.html
     steps:
       - uses: actions/checkout@v4
         with:
@@ -78,6 +76,9 @@ jobs:
       - name: Confirm exact checked out head and materialize baseline
         run: |
           set -euo pipefail
+          export PROOF_DIR="$RUNNER_TEMP/bleeding-ink-browser-proof"
+          export BASELINE_HTML="$RUNNER_TEMP/bleeding-ink-before.html"
+          printf "PROOF_DIR=%s\nBASELINE_HTML=%s\n" "$PROOF_DIR" "$BASELINE_HTML" >> "$GITHUB_ENV"
           test "$(git rev-parse HEAD)" = "$PROOF_HEAD"
           git show "$PROOF_BASE:website/index.html" > "$BASELINE_HTML"
       - name: Install locked browser test dependencies
