@@ -19,20 +19,32 @@ class Element {
   showModal(){this.open=true}
   close(){this.open=false}
 }
-function fixture({reduced=false,rejectPlayback=false}={}){
+function fixture({reduced=false,rejectPlayback=false,deferPlayback=false,frameCallbacks=true,manualFrame=false,readyState=2}={}){
   const ids=['year','menuBtn','mobileNav','bookingButton','bookingDialog','modalClose','modalDone','heroVideo','heroPoster','heroMotion'];
   const elements=Object.fromEntries(ids.map(id=>[id,new Element()]));
   const {heroVideo:video,heroPoster:poster,heroMotion:motion}=elements;
-  video.hidden=true;motion.hidden=true;video.dataset={src:'assets/hero-v10.mp4'};video.paused=true;video.ended=false;video.currentTime=0;video.playCalls=0;
+  video.hidden=true;motion.hidden=true;video.dataset={src:'assets/hero-v10.mp4'};video.paused=true;video.ended=false;video.currentTime=0;video.playCalls=0;video.readyState=readyState;
   Object.defineProperty(video,'src',{get:()=>video.getAttribute('src'),set:v=>video.setAttribute('src',v)});
-  video.play=async()=>{video.playCalls++;if(rejectPlayback)throw Error('autoplay denied');video.paused=false;video.ended=false};
+  let resolvePlay,rejectPlay;
+  video.play=()=>{video.playCalls++;
+    if(rejectPlayback)return Promise.reject(Error('autoplay denied'));
+    if(deferPlayback)return new Promise((resolve,reject)=>{resolvePlay=()=>{video.paused=false;video.ended=false;resolve()};rejectPlay=()=>reject(Error('autoplay denied'))});
+    video.paused=false;video.ended=false;return Promise.resolve();};
   video.pause=()=>{video.paused=true};video.load=()=>{};
+  let nextId=0;const frames=new Map(),timers=new Map();
+  if(frameCallbacks){
+    video.requestVideoFrameCallback=cb=>{const id=++nextId;frames.set(id,cb);if(!manualFrame)setImmediate(()=>{const f=frames.get(id);frames.delete(id);f?.()});return id};
+    video.cancelVideoFrameCallback=id=>frames.delete(id);
+  }
+  const frame=()=>{for(const [id,cb] of [...frames]){frames.delete(id);cb()}};
+  const fallback=()=>{for(const [id,cb] of [...timers]){timers.delete(id);cb()}};
+  const timing={requestAnimationFrame:cb=>setImmediate(cb),cancelAnimationFrame:id=>clearImmediate(id),setTimeout:cb=>{const id=++nextId;timers.set(id,cb);return id},clearTimeout:id=>timers.delete(id)};
   const preference={matches:reduced,addEventListener(_,cb){this.change=cb}};
   const document={getElementById:id=>elements[id],querySelectorAll:()=>[],documentElement:{classList:{add(){}}}};
-  vm.runInNewContext(source,{document,window:{matchMedia:()=>preference},Date});
-  return {video,poster,motion,preference,elements};
+  vm.runInNewContext(source,{document,window:{matchMedia:()=>preference,...timing},Date});
+  return {video,poster,motion,preference,elements,resolvePlay:()=>resolvePlay?.(),rejectPlay:()=>rejectPlay?.(),frame,fallback};
 }
-const tick=()=>new Promise(resolve=>setImmediate(resolve));
+const tick=async()=>{await new Promise(resolve=>setImmediate(resolve));await new Promise(resolve=>setImmediate(resolve));};
 
 test('normal motion attempts exact muted media, pause, resume and final-frame hold',async()=>{
   const f=fixture();await tick();
@@ -61,4 +73,47 @@ test('playback rejection restores the actual still; booking remains information 
   f.elements.bookingButton.dispatch('click');assert.equal(f.elements.bookingDialog.open,true);
   f.elements.modalDone.dispatch('click');assert.equal(f.elements.bookingDialog.open,false);
   f.elements.menuBtn.dispatch('click');assert.equal(f.elements.menuBtn.getAttribute('aria-expanded'),'true');
+});
+
+test('cold playback does not hide the approved poster while play is pending',async()=>{
+  const f=fixture({deferPlayback:true});await tick();
+  assert.equal(f.video.playCalls,1);
+  assert.equal(f.video.hidden,false,'video can load behind the poster');
+  assert.equal(f.poster.hidden,false,'poster remains visible during pending play');
+  f.rejectPlay();await tick();
+  assert.equal(f.poster.hidden,false,'poster persists when playback is denied');
+});
+
+test('resolved play retains poster until first presented frame, then reveals actual video',async()=>{
+  const f=fixture({deferPlayback:true,manualFrame:true});await tick();
+  assert.equal(f.poster.hidden,false);f.resolvePlay();await tick();
+  assert.equal(f.poster.hidden,false,'play resolves before first frame');
+  f.frame();assert.equal(f.poster.hidden,true);assert.equal(f.motion.textContent,'Pause animation');
+  assert.equal(f.video.playCalls,1);
+});
+
+test('older browser fallback waits for decoded current data and paint',async()=>{
+  const f=fixture({frameCallbacks:false,readyState:1});await tick();
+  assert.equal(f.poster.hidden,false);
+  f.video.readyState=2;f.video.dispatch('loadeddata');await tick();
+  assert.equal(f.poster.hidden,true);assert.equal(f.video.playCalls,1);
+});
+
+test('throttled frame callback falls back only with decoded current data',async()=>{
+  const f=fixture({manualFrame:true,readyState:1});await tick();
+  f.fallback();await tick();assert.equal(f.poster.hidden,false);
+  f.video.readyState=2;f.video.dispatch('canplay');await tick();assert.equal(f.poster.hidden,true);
+});
+
+test('canceling pending start prevents duplicate attempts and stale frame reveal',async()=>{
+  const f=fixture({deferPlayback:true,manualFrame:true});await tick();
+  f.motion.dispatch('click');assert.equal(f.video.playCalls,1);assert.equal(f.poster.hidden,false);
+  f.resolvePlay();await tick();f.frame();assert.equal(f.poster.hidden,false);
+  assert.equal(f.motion.textContent,'Play animation');
+});
+
+test('switching to reduced motion during first-frame wait prevents stale reveal',async()=>{
+  const f=fixture({manualFrame:true});await tick();assert.equal(f.poster.hidden,false);
+  f.preference.matches=true;f.preference.change();f.frame();f.fallback();await tick();
+  assert.equal(f.poster.hidden,false);assert.equal(f.video.getAttribute('src'),null);assert.equal(f.motion.hidden,true);
 });

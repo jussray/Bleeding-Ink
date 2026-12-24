@@ -64,6 +64,8 @@
     .hero{position:relative;background:#000;text-align:center}
     .hero-media{position:relative;width:min(100%,1024px);aspect-ratio:1024/1462;margin-inline:auto;background:#000}
     .hero-media video,.hero-media img{width:100%;height:100%;display:block;object-fit:contain;position:absolute;inset:0}
+    .hero-media video{z-index:1}
+    .hero-media #heroPoster{z-index:2;pointer-events:none}
     .hero-media [hidden],.hero-motion-control[hidden]{display:none!important}
     .hero-toolbar{width:min(100% - 40px,1024px);margin-inline:auto;padding:9px 0 16px;display:flex;justify-content:space-between;align-items:center;gap:12px}
     .hero-motion-control,.hero-toolbar a{min-height:44px;padding:8px 12px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);background:#000;color:#f8f8f8;font:600 10px/1.3 var(--label);letter-spacing:.09em;text-transform:uppercase}
@@ -295,42 +297,100 @@
     const video=document.getElementById('heroVideo');
     const poster=document.getElementById('heroPoster');
     const motion=document.getElementById('heroMotion');
-    let sequence=0;
+    let sequence=0, phase='still', presented=false, playConfirmed=false;
+    let frameRequest=null, fallbackTimer=null, paintRequest=null, fallbackAllowed=false;
+    function cancelPresentation(){
+      if(frameRequest!==null&&typeof video.cancelVideoFrameCallback==='function')video.cancelVideoFrameCallback(frameRequest);
+      if(fallbackTimer!==null)window.clearTimeout(fallbackTimer);
+      if(paintRequest!==null)window.cancelAnimationFrame(paintRequest);
+      frameRequest=fallbackTimer=paintRequest=null;
+      fallbackAllowed=false;
+    }
     function still(){
       sequence++;
+      cancelPresentation();
+      phase='still';presented=false;playConfirmed=false;
       video.pause();
       video.hidden=true;
       poster.hidden=false;
       motion.hidden=reduced.matches;
       motion.textContent='Play animation';
     }
+    function reveal(attempt){
+      if(attempt!==sequence||reduced.matches||phase!=='starting'||!playConfirmed||video.paused&&!video.ended)return;
+      cancelPresentation();
+      presented=true;phase=video.ended?'ended':'playing';
+      poster.hidden=true;
+      motion.textContent=video.ended?'Replay animation':'Pause animation';
+    }
+    function fallbackFrame(){
+      if(!fallbackAllowed||!playConfirmed||phase!=='starting'||video.readyState<2||paintRequest!==null)return;
+      const attempt=sequence;
+      // Older browser fallback: a decoded current frame and playback confirmation, then allow a paint.
+      paintRequest=window.requestAnimationFrame(()=>{
+        paintRequest=null;
+        if(video.readyState>=2)reveal(attempt);
+      });
+    }
+    function watchFirstFrame(attempt){
+      if(typeof video.requestVideoFrameCallback==='function'){
+        frameRequest=video.requestVideoFrameCallback(()=>{
+          frameRequest=null;
+          reveal(attempt);
+        });
+        // A hidden/throttled tab or partial implementation can defer callbacks. Still require decoded data.
+        fallbackTimer=window.setTimeout(()=>{
+          fallbackTimer=null;
+          if(attempt!==sequence)return;
+          fallbackAllowed=true;
+          fallbackFrame();
+        },750);
+      }else{
+        fallbackAllowed=true;
+        fallbackFrame();
+      }
+    }
     async function playClip(){
       if(reduced.matches){still();return;}
+      if(phase==='starting')return;
       const attempt=++sequence;
+      cancelPresentation();
+      playConfirmed=false;
+      phase='starting';
       video.muted=true;
       motion.hidden=false;
-      motion.textContent='Pause animation';
-      poster.hidden=true;
+      motion.textContent='Cancel animation';
+      // The opaque exact poster stays above the visible, loading video until a frame is actually available.
+      if(video.ended){presented=false;video.currentTime=0;}
+      poster.hidden=presented;
       video.hidden=false;
       if(!video.getAttribute('src')) video.src=video.dataset.src;
-      if(video.ended) video.currentTime=0;
       try{
         await video.play();
         if(attempt!==sequence)return;
-        if(reduced.matches)still();
+        if(reduced.matches){still();return;}
+        playConfirmed=true;
+        if(presented)reveal(attempt);
+        else watchFirstFrame(attempt);
       }catch{
         if(attempt===sequence)still();
       }
     }
     motion.addEventListener('click',()=>{
+      if(phase==='starting'){still();return;}
       if(!video.paused&&!video.ended){
         sequence++;
+        cancelPresentation();
+        phase='paused';playConfirmed=false;
         video.pause();
         motion.textContent='Resume animation';
       }else{playClip();}
     });
+    for(const event of ['loadeddata','canplay','playing','timeupdate'])video.addEventListener(event,fallbackFrame);
     video.addEventListener('ended',()=>{
-      motion.textContent='Replay animation';
+      if(!video.ended)return;
+      if(phase==='starting'&&video.readyState>=2)reveal(sequence);
+      if(presented){phase='ended';motion.textContent='Replay animation';}
       // Deliberately keep the final hero frame visible, not a reset loop.
     });
     video.addEventListener('error',still);
