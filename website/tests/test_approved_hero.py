@@ -1,4 +1,4 @@
-"""Protect the exact founder-approved V10 image/video integration."""
+"""Protect the exact founder-approved V11 video and unchanged V10 poster integration."""
 import hashlib
 import re
 import struct
@@ -9,9 +9,9 @@ from build import build
 import json
 
 SITE = Path(__file__).resolve().parents[1]
-VIDEO = 'assets/hero-v10.mp4'
+VIDEO = 'assets/hero-v11.mp4'
 POSTER = 'assets/hero-v10-poster.png'
-VIDEO_SHA = '11f5cf3d980fa7c9f052a693a479b08148b729e91be1a36a0d74592143cac42c'
+VIDEO_SHA = '3880581d2ca76efe9d6360e2bed06199086f6edd5e94d364bbfb690d8c04fa0c'
 POSTER_SHA = 'f32f6d04d13cce99d84cf24b12d84db3bfe3745aaebf0f2737ba6b0a8351dfd3'
 
 class Elements(HTMLParser):
@@ -35,6 +35,18 @@ class ApprovedHeroTests(unittest.TestCase):
         data=(SITE/POSTER).read_bytes()
         self.assertEqual(data[:8], b'\x89PNG\r\n\x1a\n')
         self.assertEqual(struct.unpack('>II',data[16:24]),(1024,1462))
+
+    def test_approved_v11_receipt_and_v10_evidence_preserved(self):
+        receipt=json.loads((SITE.parent/'evidence/APPROVED-HERO-V11.json').read_text())
+        self.assertEqual(receipt['asset_sha256'],VIDEO_SHA)
+        self.assertEqual(receipt['poster_sha256'],POSTER_SHA)
+        self.assertEqual(receipt['frames'],312)
+        self.assertFalse(receipt['audio'])
+        self.assertEqual(receipt['preimpact_floor_max_channel'],0)
+        self.assertEqual(receipt['outside_permitted_masks_changed_pixels'],0)
+        self.assertEqual(receipt['settled_pool_max_rgb_error'],0)
+        prev=(SITE/'assets/hero-v10.mp4').read_bytes()
+        self.assertEqual(hashlib.sha256(prev).hexdigest(),receipt['previous_asset_sha256'])
 
     def test_real_dom_controls_and_single_nonlooping_silent_video(self):
         videos=[a for tag,a in self.elements if tag=='video']

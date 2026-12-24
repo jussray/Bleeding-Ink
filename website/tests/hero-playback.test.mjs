@@ -23,7 +23,7 @@ function fixture({reduced=false,rejectPlayback=false,deferPlayback=false,frameCa
   const ids=['year','menuBtn','mobileNav','bookingButton','bookingDialog','modalClose','modalDone','heroVideo','heroPoster','heroMotion','heroMedia','smokeTintA','smokeTintB','smokeColor','smokePause','smokeStatus'];
   const elements=Object.fromEntries(ids.map(id=>[id,new Element()]));
   const {heroVideo:video,heroPoster:poster,heroMotion:motion}=elements;
-  video.hidden=true;motion.hidden=true;video.dataset={src:'assets/hero-v10.mp4'};video.paused=true;video.ended=false;video.currentTime=0;video.playCalls=0;video.readyState=readyState;
+  video.hidden=true;motion.hidden=true;video.dataset={src:'assets/hero-v11.mp4'};video.paused=true;video.ended=false;video.currentTime=0;video.playCalls=0;video.readyState=readyState;
   Object.defineProperty(video,'src',{get:()=>video.getAttribute('src'),set:v=>video.setAttribute('src',v)});
   let resolvePlay,rejectPlay;
   video.play=()=>{video.playCalls++;
@@ -52,7 +52,7 @@ const tick=async()=>{await new Promise(resolve=>setImmediate(resolve));await new
 
 test('normal motion attempts exact muted media, pause, resume and final-frame hold',async()=>{
   const f=fixture();await tick();
-  assert.equal(f.video.src,'assets/hero-v10.mp4');
+  assert.equal(f.video.src,'assets/hero-v11.mp4');
   assert.equal(f.video.muted,true);assert.equal(f.video.hidden,false);
   assert.equal(f.poster.hidden,true);assert.equal(f.video.playCalls,1);
   f.motion.dispatch('click');assert.equal(f.video.paused,true);assert.equal(f.motion.textContent,'Resume animation');

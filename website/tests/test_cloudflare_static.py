@@ -22,7 +22,7 @@ class StaticDeployConfigTests(unittest.TestCase):
         self.assertEqual(lines, ['*', '!/index.html', '!/assets/', '!/assets/**', '/assets/original-sign.jpg'])
         for p in ('index.html', 'assets/skeleton-hand.webp',
                   'assets/sign-detail.webp', 'assets/original-sign.jpg',
-                  'assets/hero-v10.mp4', 'assets/hero-v10-poster.png'):
+                  'assets/hero-v10.mp4', 'assets/hero-v11.mp4', 'assets/hero-v10-poster.png'):
             self.assertTrue((SITE / p).is_file(), p)
         for p in ('studio.json', 'build.py', 'audit_listings.py', 'template.html',
                   'listing-snapshots.csv', 'tests/test_build.py'):

@@ -11,6 +11,7 @@ const receipt={head:process.env.PROOF_HEAD||'local-unbound',base:process.env.PRO
 await mkdir(out,{recursive:true});
 const assets={
   '/assets/hero-v10.mp4': ['video/mp4','11f5cf3d980fa7c9f052a693a479b08148b729e91be1a36a0d74592143cac42c'],
+  '/assets/hero-v11.mp4': ['video/mp4','3880581d2ca76efe9d6360e2bed06199086f6edd5e94d364bbfb690d8c04fa0c'],
   '/assets/hero-v10-poster.png': ['image/png','f32f6d04d13cce99d84cf24b12d84db3bfe3745aaebf0f2737ba6b0a8351dfd3'],
   '/assets/sign-detail.webp':['image/webp'],
 };
@@ -117,7 +118,7 @@ async function runMotion(layout,path,label,checkGeometry){
 }
 async function runReduced(layout){
   const {context,page}=await newPage(layout,'reduce');
-  let requests=0;page.on('request',req=>{if(req.url().endsWith('/assets/hero-v10.mp4'))requests++});
+  let requests=0;page.on('request',req=>{if(/\.mp4(?:$|\?)/.test(req.url()))requests++});
   try{
     await page.goto(origin+'/',{waitUntil:'networkidle'});
     const v=await frameInfo(page);assert.equal(v.videoHidden,true);assert.equal(v.posterHidden,false);assert.equal(requests,0);assert.equal(await page.locator('.smoke-drift').isVisible(),false);
