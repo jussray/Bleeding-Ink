@@ -54,44 +54,23 @@
     .nav-book:hover{background:rgba(245,215,172,.12)}
     .mobile-menu-btn{display:none;border:1px solid var(--line);padding:10px 13px;background:rgba(0,0,0,.35);color:var(--ink);font:600 11px var(--label);text-transform:uppercase;letter-spacing:.08em}
     .mobile-nav{display:none}
-    /* Hero */
-    .hero{position:relative;min-height:min(900px,100svh);min-height:max(790px,100svh);isolation:isolate;overflow:hidden;background:transparent}
-    .puddle{position:absolute;z-index:1;left:0;right:0;bottom:0;height:32%;pointer-events:none}
-    .puddle::after{content:"";position:absolute;left:-5%;right:-5%;top:-6px;height:44px;background:radial-gradient(ellipse at 50% 0%,rgba(var(--drip-rgb),.5),transparent 72%);filter:blur(10px)}
-    .puddle .smoke-canvas{position:absolute;inset:0;width:100%;height:100%;opacity:.95;filter:blur(10px) saturate(1.3);-webkit-mask-image:linear-gradient(to bottom,transparent,#000 60%);mask-image:linear-gradient(to bottom,transparent,#000 60%)}
-    .puddle-surface{position:absolute;left:0;right:0;top:0;height:1px;background:linear-gradient(90deg,transparent,rgba(var(--drip-rgb),.2),transparent)}
-    .puddle-splash{position:absolute;z-index:2;top:0;width:150px;height:28px;margin-left:-75px;border-radius:50%;border:1px solid rgba(var(--drip-rgb),.9);opacity:0;animation:splash-ring 3.65s ease-out infinite;pointer-events:none}
-    @keyframes splash-ring{0%,58%{transform:scale(.1);opacity:0}61%{opacity:.9}100%{transform:scale(3);opacity:0}}
-    .hero-vignette{position:absolute;inset:0;z-index:-1;pointer-events:none;box-shadow:inset 0 0 110px 25px #000}
-    .hero-inner{position:relative;max-width:1360px;width:min(100% - 72px,1360px);min-height:max(790px,100svh);margin-inline:auto}
-    .hero-type{position:absolute;top:21%;left:0;z-index:3;width:68%}
-    .hero-kicker{display:flex;gap:16px;align-items:center;color:#e2c99d;font:600 10px var(--label);letter-spacing:.34em;text-transform:uppercase;margin:0 0 23px}
-    .hero-kicker::before{content:"";width:36px;height:1px;background:var(--accent);box-shadow:0 0 12px var(--accent)}
-    .hero-title{margin:0;color:var(--ink);font:400 clamp(98px,12.1vw,208px)/.75 var(--display);letter-spacing:-.025em;text-shadow:0 9px 38px rgba(0,0,0,.55);position:relative}
-    .hero-title span{display:block}
-    .hero-title .ink-word{color:var(--brand);font-size:1.24em;line-height:1.02;text-shadow:0 4px 0 rgba(0,0,0,.6),0 0 70px rgba(var(--brand-rgb),.23);transition:color 1s,text-shadow 1s}
-    .title-drips{position:absolute;left:7px;top:98%;display:flex;gap:31px;opacity:.68}
-    .title-drips i{display:block;width:3px;height:38px;background:linear-gradient(var(--brand),transparent);border-radius:0 0 5px 5px;animation:ink-stretch 4.1s ease-in-out infinite}
-    .title-drips i:nth-child(2){height:64px;animation-delay:.8s}.title-drips i:nth-child(3){height:25px;animation-delay:2s}.title-drips i:nth-child(4){height:48px;animation-delay:1.1s}
-    @keyframes ink-stretch{0%,100%{transform:scaleY(.8);opacity:.5}50%{transform:scaleY(1.2);opacity:1}}
-    .hero-subtitle{margin:0 0 0 12px;font:600 clamp(12px,1.15vw,17px)/1.5 var(--label);letter-spacing:.42em;text-transform:uppercase;color:#e6ceaa}
-    .hero-art{position:absolute;z-index:2;right:4%;top:4%;width:min(34%,500px);pointer-events:none;transform-origin:70% 20%;animation:hand-tap 3.65s ease-out infinite}
-    .hero-art img{width:100%;height:auto;display:block;filter:contrast(1.16) saturate(.95) drop-shadow(0 10px 25px rgba(0,0,0,.75));transform:rotate(-7deg);animation:art-float 8s ease-in-out infinite;transform-origin:60% 60%}
-    @keyframes art-float{0%,100%{transform:rotate(-7deg) translateY(0)}50%{transform:rotate(-5deg) translateY(-12px)}}
-    .needle-light{position:absolute;z-index:3;left:85%;top:85%;width:6px;height:6px;box-shadow:0 0 13px 4px var(--drip),0 0 55px 12px rgba(var(--drip-rgb),.40);border-radius:50%;background:#fff}
-    .ink-drop{position:absolute;z-index:4;left:85%;top:85%;width:15px;height:22px;margin-left:-4.5px;transform-origin:50% 0;animation:ink-fall 3.65s cubic-bezier(.42,0,.7,.68) infinite;filter:drop-shadow(0 0 9px var(--drip))}
-    .ink-drop svg{display:block;width:100%;height:100%;fill:var(--drip)}
-    @keyframes ink-fall{0%{transform:translateY(0) scale(.22);opacity:0}6%{transform:translateY(0) scale(.74);opacity:1}60%{transform:translateY(var(--fall,120px)) scale(1.05);opacity:.94}68%,100%{transform:translateY(var(--fall,120px)) scale(.4);opacity:0}}
-    @keyframes hand-tap{0%{transform:translate(0,0) rotate(0)}4%{transform:translate(-3px,13px) rotate(-1.4deg)}10%,100%{transform:translate(0,0) rotate(0)}}
-    .hero-info{position:absolute;z-index:6;bottom:75px;left:0;width:min(540px,46%);padding:22px 30px 22px}
-    .hero-info .hero-info-header{display:flex;justify-content:space-between;align-items:center;gap:10px;padding-bottom:14px;border-bottom:1px solid rgba(241,218,185,.15)}
-    .hero-info h2{font:400 clamp(26px,2.5vw,39px)/1.14 var(--display);margin:14px 0 10px}
-    .hero-info p{font-size:13px;color:#ccc3b7;line-height:1.75;margin:0;max-width:40ch}
-    .hero-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:17px}
-    .hero-actions .btn{padding:15px 16px;min-height:48px;gap:13px;font-size:9px}
-    .hero-side-label{position:absolute;right:-20px;bottom:160px;writing-mode:vertical-rl;font:600 10px var(--label);letter-spacing:.34em;color:#e5cdae99;text-transform:uppercase}
-    .hero-footer{position:absolute;z-index:10;bottom:0;left:0;right:0;height:45px;display:flex;align-items:center;justify-content:space-between;gap:15px;border-top:1px solid rgba(226,201,170,.18);color:#a9a29a;font:600 9px var(--label);text-transform:uppercase;letter-spacing:.17em}
-    .scroll-indicator{display:flex;align-items:center;gap:16px}.scroll-indicator::before{content:"";display:block;width:43px;height:1px;background:var(--bone)}
+    /* Founder-approved V10: the full uncropped composition is the hero. */
+    .header{position:relative;background:#000;border:0}
+    .header-inner{width:min(100% - 40px,1024px);height:auto;min-height:74px;gap:16px}
+    .wordmark-text{font:400 clamp(17px,2.65vw,32px)/1.05 Georgia,serif;display:block;white-space:nowrap;color:#f8f8f8}
+    .wordmark-subtitle{display:block;font:400 10px/1.2 Georgia,serif;letter-spacing:.3em;color:#eee;margin-top:4px}
+    .desktop-nav a[aria-current="page"]{color:var(--brand);border-bottom:1px solid var(--brand);padding-bottom:7px}
+    .nav-book{border-color:var(--brand)}
+    .hero{position:relative;background:#000;text-align:center}
+    .hero-media{position:relative;width:min(100%,1024px);aspect-ratio:1024/1462;margin-inline:auto;background:#000}
+    .hero-media video,.hero-media img{width:100%;height:100%;display:block;object-fit:contain;position:absolute;inset:0}
+    .hero-media [hidden],.hero-motion-control[hidden]{display:none!important}
+    .hero-toolbar{width:min(100% - 40px,1024px);margin-inline:auto;padding:9px 0 16px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+    .hero-motion-control,.hero-toolbar a{min-height:44px;padding:8px 12px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);background:#000;color:#f8f8f8;font:600 10px/1.3 var(--label);letter-spacing:.09em;text-transform:uppercase}
+    .hero-motion-control{cursor:pointer}
+    .visually-hidden{position:absolute!important;height:1px;width:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+    @media(max-width:760px){.hero-media{width:100%}.header-inner{width:calc(100% - 28px);gap:12px}.wordmark-subtitle{font-size:8px}.hero-toolbar{width:calc(100% - 28px)}}
+    @media(prefers-reduced-motion:reduce){.hero-media video{display:none!important}.hero-media img{display:block!important}.hero-motion-control{display:none!important}}
     /* Content */
     .chapter{position:relative;padding:155px 0;background:transparent}
     .chapter::before{content:"";position:absolute;top:0;left:50%;width:1px;height:60px;background:linear-gradient(to bottom,var(--accent),transparent)}
@@ -169,27 +148,19 @@
     [data-reveal]{opacity:1;transform:none;transition:opacity .8s ease,transform .8s ease}
     .js-ready [data-reveal]:not(.visible){opacity:0;transform:translateY(35px)}
     [data-reveal].visible{opacity:1;transform:translateY(0)}
-    @media(min-width:1500px){.hero-type{top:20%}.hero-info{bottom:70px}}
     @media(max-width:1080px){
-      .desktop-nav{gap:17px}.desktop-nav a{font-size:9px}.hero-type{top:22%}.hero-title{font-size:clamp(90px,13.2vw,150px)}
-      .hero-art{width:40%;top:6%;right:2%}.hero-info{width:51%;bottom:74px}
+      .desktop-nav{gap:17px}.desktop-nav a{font-size:9px}
       .intro-layout,.basket-layout{gap:45px}.feature{padding:25px}.feature h3{font-size:34px}
     }
     @media(max-width:760px){
-      .container,.header-inner,.hero-inner{width:min(100% - 38px,1360px)}
+      .container{width:min(100% - 38px,1360px)}
+      .header-inner{width:calc(100% - 28px)}
       .header-inner{height:75px}.wordmark-mark{width:39px;height:39px;font-size:21px}.wordmark-text{font-size:18px}
       .desktop-nav,.nav-book{display:none}.mobile-menu-btn{display:block}
       .mobile-nav{display:none;position:absolute;left:0;right:0;top:75px;padding:10px 20px 20px;background:rgba(6,5,6,.97);border-bottom:1px solid var(--line);backdrop-filter:blur(18px)}
       .mobile-nav.open{display:flex;flex-direction:column}
       .mobile-nav a{padding:11px 0;border-bottom:1px solid rgba(255,255,255,.07);font:600 12px var(--label);letter-spacing:.15em;text-transform:uppercase}
-      .hero,.hero-inner{min-height:865px;min-height:max(865px,100svh)}
-      .hero-type{top:17%;width:100%}.hero-kicker{font-size:9px;letter-spacing:.18em;margin-bottom:17px}.hero-kicker::before{width:19px}
-      .hero-title{font-size:clamp(78px,17vw,132px);line-height:.79;max-width:550px}.hero-title .ink-word{font-size:1.3em}.hero-subtitle{letter-spacing:.27em;font-size:11px;margin-left:7px}
-      .hero-art{width:min(58%,260px);top:39%;right:-9%;opacity:.9}
 
-      .hero-info{width:100%;bottom:73px;left:0;max-width:510px;padding:22px 23px}
-      .hero-info h2{margin:12px 0;font-size:32px}.hero-info p{font-size:12px}.hero-info .hero-info-header{padding-bottom:12px}
-      .hero-actions{margin-top:15px}.hero-side-label{display:none}.hero-footer{font-size:8px;letter-spacing:.1em}.scroll-indicator::before{width:17px}
       .chapter{padding:100px 0}.intro-layout,.basket-layout,.studio-row{grid-template-columns:1fr;gap:35px}.intro-art{min-height:0}
       .intro-layout .section-heading,.section-heading{font-size:clamp(60px,13vw,94px)}
       .experiences,.studio-section,.baskets{padding:98px 0}.feature-grid{grid-template-columns:1fr;gap:14px;margin-top:40px}.feature{min-height:278px}
@@ -199,74 +170,35 @@
       .booking{padding:100px 0}.booking-box{padding:75px 24px}.booking-box .section-heading{font-size:clamp(60px,13vw,97px)}
       .footer-top{display:block}.footer-links{margin-top:33px}.footer-bottom{flex-wrap:wrap}
     }
-    @media(max-width:400px){.hero-title{font-size:17.3vw}.hero-art{top:39%;right:-9%;width:58%}.hero-info{bottom:65px}.hero-info .hero-info-header{padding-bottom:8px}.hero-info h2{font-size:29px}.hero-info p{font-size:11px}.hero-actions .btn{font-size:8px;padding:13px 11px}.hero-footer{height:40px}}
-    @media(max-width:760px){.puddle{height:22%}}
-    @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}[data-reveal]{opacity:1;transform:none}.puddle .smoke-canvas{filter:blur(18px)}.ink-drop{opacity:0}.puddle-splash{display:none}}
-      /* Welcome page (mock 2026-10-28): hand upper-left, centred lockup, drip falls through the logo into the puddle */
-    .hero-kicker{display:none}
-    .hero-type{top:30%;left:0;right:0;width:auto;text-align:center}
-    .hero-title{margin:0 auto}
-    .hero-title span{display:block}
-    .hero-subtitle{margin:22px auto 0;display:flex;align-items:center;justify-content:center;gap:clamp(14px,2vw,26px);letter-spacing:.5em;text-transform:uppercase}
-    .hero-subtitle::before,.hero-subtitle::after{content:"";width:clamp(48px,10vw,150px);height:1px;background:rgba(230,206,170,.55)}
-    .hero-info{display:none}
-    .hero-art{left:12%;right:auto;top:7%;width:min(36%,500px)}
-    .hero-title .ink-word{display:inline-block;position:relative}.hero-title .title-drips{left:50%;transform:translateX(-50%)}
-    .hero-side-label{display:none}.nav-book{border-color:var(--brand)}
-    .hero-title>span{animation:lockup-rise 1.4s cubic-bezier(.2,.7,.2,1) both}
-    .hero-title>span:nth-child(2){animation-delay:.25s}
-    .hero-subtitle::before,.hero-subtitle::after{animation:rule-draw 1.2s .7s cubic-bezier(.2,.7,.2,1) both}
-    .title-drips i{animation-duration:3.65s}
-    @keyframes lockup-rise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
-    @keyframes rule-draw{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-    @media(max-width:760px){.hero-type{top:44%}.hero-title{font-size:clamp(64px,17vw,120px)}.hero-art{left:4%;top:10%;width:60%}.hero-subtitle{letter-spacing:.3em}}
+    @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}[data-reveal]{opacity:1;transform:none}}
   </style>
 </head>
 <body>
 <header class="header">
   <div class="header-inner">
     <a class="wordmark" href="#top" aria-label="Bleeding Ink Tattoo home">
-      <span class="wordmark-mark" aria-hidden="true">BI</span>
-      <span class="wordmark-text">BLEEDING <b>INK</b></span>
+      <span class="wordmark-text">BLEEDING <b>INK</b><span class="wordmark-subtitle">TATTOO STUDIO</span></span>
     </a>
     <nav class="desktop-nav" aria-label="Main navigation">
-      <a href="#top">Home</a><a href="#about">About</a><a href="#artists">Gallery</a><a href="#book">Book</a><a href="#contact">Contact</a>
+      <a href="#top" aria-current="page">Home</a><a href="#about">About</a><a href="#artists">Gallery</a><a href="#book">Book</a><a href="#contact">Contact</a>
     </nav>
     <a class="nav-book" href="#book">Book now ↗</a>
     <button class="mobile-menu-btn" id="menuBtn" aria-expanded="false" aria-controls="mobileNav">Menu ☰</button>
   </div>
   <nav id="mobileNav" class="mobile-nav" aria-label="Mobile navigation">
-    <a href="#top">Home</a><a href="#about">About</a><a href="#artists">Gallery</a><a href="#book">Book</a><a href="#contact">Contact</a>
+    <a href="#top" aria-current="page">Home</a><a href="#about">About</a><a href="#artists">Gallery</a><a href="#book">Book</a><a href="#contact">Contact</a>
   </nav>
 </header>
 <main id="top">
   <section class="hero" aria-labelledby="hero-title">
-    <div class="hero-vignette" aria-hidden="true"></div>
-    <div class="puddle" aria-hidden="true"><canvas id="puddle" class="smoke-canvas"></canvas><span class="puddle-surface" id="puddleSurface"></span><span class="puddle-splash" id="puddleSplash"></span></div>
-    <div class="hero-inner">
-      <div class="hero-type">
-        <p class="hero-kicker">Art with a darker pulse</p>
-        <h1 class="hero-title" id="hero-title"><span>BLEEDING</span><span class="ink-word">INK<span class="title-drips" aria-hidden="true"><i></i><i></i><i></i><i></i></span></span></h1>
-        <p class="hero-subtitle">Tattoo studio</p>
-      </div>
-      <div class="hero-art" aria-hidden="true">
-        <img src="assets/skeleton-hand.webp" alt="" fetchpriority="high" width="582" height="698">
-        <span class="needle-light"></span>
-        <span class="ink-drop" id="inkDrop"><svg viewBox="0 0 20 31" xmlns="http://www.w3.org/2000/svg"><path d="M10 0C8 8 1 14 1 21a9 9 0 0 0 18 0C19 14 12 8 10 0Z"/></svg></span>
-      </div>
-      <div class="hero-info glass" data-reveal>
-        <div class="hero-info-header"><span class="micro">Welcome to the other side</span><span class="micro" style="color:var(--bone)">✦ &nbsp; Tattoo studio</span></div>
-        <h2>Some stories are written in skin.</h2>
-        <p>Bring the vision. Make it unforgettable. Tattoos and novelty baskets.</p>
-        <div class="hero-actions">
-          <a href="#book" class="btn btn-red">Enter the studio <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
-          <a href="#about" class="btn btn-outline">Our story ↗</a>
-        </div>
-      </div>
-      <span class="hero-side-label">IF YOU AIN'T TATTED YOU SCATTED</span>
-      <div class="hero-footer">
-        <span class="scroll-indicator">Scroll to enter</span>
-      </div>
+    <h1 class="visually-hidden" id="hero-title">Bleeding Ink Tattoo Studio</h1>
+    <div class="hero-media" id="heroMedia">
+      <img id="heroPoster" src="assets/hero-v10-poster.png" width="1024" height="1462" alt="" fetchpriority="high">
+      <video id="heroVideo" data-src="assets/hero-v10.mp4" muted playsinline preload="none" width="768" height="1096" aria-hidden="true" hidden></video>
+    </div>
+    <div class="hero-toolbar">
+      <a href="#about">Scroll to enter ↓</a>
+      <button id="heroMotion" class="hero-motion-control" type="button" aria-controls="heroVideo" hidden>Play animation</button>
     </div>
   </section>
 
@@ -376,52 +308,56 @@
     if('IntersectionObserver' in window && !reduced.matches){document.documentElement.classList.add('js-ready');const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add('visible');observer.unobserve(entry.target)}}),{threshold:.1});elements.forEach(el=>observer.observe(el));}
     else elements.forEach(el=>el.classList.add('visible'));
 
-    /* scroll parallax, same mechanic as the jussco hero: translate by 0.25 x scroll, capped at 800px.
-       Hand and puddle move together so the drip still lands on the surface. Off for reduced motion. */
-    const heroInner=document.querySelector('.hero-inner'), puddleEl=document.querySelector('.puddle');
-    if(!reduced.matches && heroInner && puddleEl){
-      let parallaxTick=false;
-      const parallaxFrame=()=>{const t='translate3d(0,'+(Math.min(window.scrollY,800)*.25)+'px,0)';heroInner.style.transform=t;puddleEl.style.transform=t;parallaxTick=false;};
-      window.addEventListener('scroll',()=>{if(!parallaxTick){parallaxTick=true;requestAnimationFrame(parallaxFrame);}},{passive:true});
+    // The approved clip is displayed once, with the final frame retained. No competing canvas/drop loop.
+    const video=document.getElementById('heroVideo');
+    const poster=document.getElementById('heroPoster');
+    const motion=document.getElementById('heroMotion');
+    let sequence=0;
+    function still(){
+      sequence++;
+      video.pause();
+      video.hidden=true;
+      poster.hidden=false;
+      motion.hidden=reduced.matches;
+      motion.textContent='Play animation';
     }
-
-    const PALETTES=[
-      {name:'CRIMSON',hex:'#d12c29',rgb:'209,44,41',base:[184,30,37],secondary:[218,106,52]},
-      {name:'EMBER',hex:'#bd8137',rgb:'189,129,55',base:[180,101,39],secondary:[231,164,76]},
-      {name:'VIOLET',hex:'#874cbd',rgb:'135,76,189',base:[104,58,156],secondary:[170,89,186]},
-      {name:'SPECTRAL',hex:'#4b93af',rgb:'75,147,175',base:[34,104,139],secondary:[82,161,191]}
-    ];
-    /* Each tap of the hand releases a drip. The drip, needle glow, splash ring and puddle smoke advance together. INK stays brand red. */
-    const root=document.documentElement;
-    let current=0,active=PALETTES[0];
-    function setDrip(i){current=(i+PALETTES.length)%PALETTES.length;active=PALETTES[current];root.style.setProperty('--drip',active.hex);root.style.setProperty('--drip-rgb',active.rgb);}
-    setDrip(0);
-    const drop=document.getElementById('inkDrop'),needle=document.querySelector('.needle-light'),surface=document.getElementById('puddleSurface'),puddle=document.querySelector('.puddle'),canvas=document.getElementById('puddle');
-    let splashX=.85;
-    function layoutDrip(){
-      if(!needle||!surface||!puddle)return;
-      const n=needle.getBoundingClientRect(),s=surface.getBoundingClientRect(),p=puddle.getBoundingClientRect();
-      root.style.setProperty('--fall',Math.max(40,s.top-n.top)+'px');
-      const nx=n.left+n.width/2-p.left;splashX=p.width?nx/p.width:.85;
-      const ring=document.getElementById('puddleSplash');if(ring)ring.style.left=nx+'px';
-      const td=document.querySelector('.title-drips'),ink=document.querySelector('.ink-word');if(td&&ink){td.style.left=(n.left+n.width/2-ink.getBoundingClientRect().left)+'px';}
+    async function playClip(){
+      if(reduced.matches){still();return;}
+      const attempt=++sequence;
+      video.muted=true;
+      motion.hidden=false;
+      motion.textContent='Pause animation';
+      poster.hidden=true;
+      video.hidden=false;
+      if(!video.getAttribute('src')) video.src=video.dataset.src;
+      if(video.ended) video.currentTime=0;
+      try{
+        await video.play();
+        if(attempt!==sequence)return;
+        if(reduced.matches)still();
+      }catch{
+        if(attempt===sequence)still();
+      }
     }
-    layoutDrip();
-    const ctx=canvas&&canvas.getContext('2d',{alpha:true});
-    let W=0,H=0,particles=[],last=0,elapsed=0,raf=0;
-    const random=(min,max)=>Math.random()*(max-min)+min;
-    function createPuff(initial){return{x:random(0,W),y:initial?random(H*.05,H*.9):H*.06+random(0,10),r:random(40,110)*(W/640+.5),dx:random(-.12,.12),dy:random(.14,.4),phase:random(0,Math.PI*2),life:initial?random(0,200):0,maxLife:random(200,380),stretch:random(1.6,2.6),kind:Math.random()>.4?0:1}}
-    function sizeCanvas(){if(!ctx)return;const b=canvas.getBoundingClientRect();W=Math.max(200,Math.ceil(b.width*.6));H=Math.max(90,Math.ceil(b.height*.6));canvas.width=W;canvas.height=H;particles=Array.from({length:46},()=>createPuff(true));}
-    function drawPuff(p){const v=Math.max(0,Math.min(1,p.life/p.maxLife));const a=Math.sin(Math.PI*v);if(a<.02)return;const rgb=(p.kind?active.secondary:active.base).join(',');const radius=p.r*(.8+v*.6);ctx.save();ctx.translate(p.x,p.y);ctx.scale(p.stretch,.42);const g=ctx.createRadialGradient(0,0,radius*.05,0,0,radius);g.addColorStop(0,`rgba(${rgb},${(a*.3).toFixed(3)})`);g.addColorStop(.35,`rgba(${rgb},${(a*.19).toFixed(3)})`);g.addColorStop(1,`rgba(${rgb},0)`);ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,radius,0,Math.PI*2);ctx.fill();ctx.restore();}
-    function frame(time){raf=requestAnimationFrame(frame);if(document.hidden||reduced.matches)return;if(time-last<30)return;const dt=Math.min((time-last)/16.67,2.5)||1;last=time;elapsed+=dt;ctx.clearRect(0,0,W,H);ctx.globalCompositeOperation='screen';
-      for(let i=0;i<particles.length;i++){const p=particles[i];p.life+=dt;p.y-=p.dy*dt;p.x+=(p.dx+Math.sin(elapsed*.006+p.phase)*.2)*dt;if(p.life>p.maxLife||p.x<-p.r*3||p.x>W+p.r*3){particles[i]=createPuff(false);continue}drawPuff(p)}
-      ctx.globalCompositeOperation='source-over';}
-    function splash(){if(!ctx||reduced.matches)return;for(let i=0;i<12;i++){const p=createPuff(false);p.x=splashX*W+random(-40,40)*(W/500);p.life=0;p.maxLife=random(120,220);particles[Math.floor(random(0,particles.length))]=p;}}
-    if(drop&&!reduced.matches){drop.addEventListener('animationiteration',()=>{setDrip(current+1);setTimeout(splash,2190);});}
-    if(ctx){sizeCanvas();if(!reduced.matches)raf=requestAnimationFrame(frame);else particles.forEach(drawPuff);}
-    window.addEventListener('resize',()=>{layoutDrip();sizeCanvas();if(reduced.matches)particles.forEach(drawPuff);},{passive:true});
-    document.addEventListener('visibilitychange',()=>{last=0});
-    reduced.addEventListener('change',()=>{cancelAnimationFrame(raf);layoutDrip();sizeCanvas();if(!reduced.matches)raf=requestAnimationFrame(frame);else particles.forEach(drawPuff)});
+    motion.addEventListener('click',()=>{
+      if(!video.paused&&!video.ended){
+        sequence++;
+        video.pause();
+        motion.textContent='Resume animation';
+      }else{playClip();}
+    });
+    video.addEventListener('ended',()=>{
+      motion.textContent='Replay animation';
+      // Deliberately keep the final hero frame visible, not a reset loop.
+    });
+    video.addEventListener('error',still);
+    function respectMotion(){
+      if(reduced.matches){still();if(video.hasAttribute('src')){video.removeAttribute('src');video.load();}}
+      else playClip();
+    }
+    if(typeof reduced.addEventListener==='function')reduced.addEventListener('change',respectMotion);
+    else if(typeof reduced.addListener==='function')reduced.addListener(respectMotion);
+    respectMotion();
   })();
 </script>
 </body>

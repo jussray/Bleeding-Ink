@@ -1,4 +1,4 @@
-"""Check Cloudflare preview assets are deliberately limited to HTML and image files."""
+"""Check Cloudflare preview assets are deliberately limited to HTML and approved media files."""
 import json
 import unittest
 from pathlib import Path
@@ -16,12 +16,13 @@ class StaticDeployConfigTests(unittest.TestCase):
                 self.assertEqual(cfg['assets']['directory'], expected)
                 self.assertEqual((file.parent / expected).resolve(), SITE.resolve())
 
-    def test_only_html_and_images_are_selected_for_upload(self):
+    def test_only_html_and_approved_media_are_selected_for_upload(self):
         lines = [x.strip() for x in (SITE / '.assetsignore').read_text().splitlines()
                  if x.strip() and not x.strip().startswith('#')]
         self.assertEqual(lines, ['*', '!/index.html', '!/assets/', '!/assets/**', '/assets/original-sign.jpg'])
         for p in ('index.html', 'assets/skeleton-hand.webp',
-                  'assets/sign-detail.webp', 'assets/original-sign.jpg'):
+                  'assets/sign-detail.webp', 'assets/original-sign.jpg',
+                  'assets/hero-v10.mp4', 'assets/hero-v10-poster.png'):
             self.assertTrue((SITE / p).is_file(), p)
         for p in ('studio.json', 'build.py', 'audit_listings.py', 'template.html',
                   'listing-snapshots.csv', 'tests/test_build.py'):
