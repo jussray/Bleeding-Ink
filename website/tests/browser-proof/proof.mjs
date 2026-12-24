@@ -90,6 +90,17 @@ async function runMotion(layout,path,label,checkGeometry){
     assert.equal((await frameInfo(page)).time,held.time,'original movie held');
     await page.locator('#smokePause').click();
     const paused=await palette(page);
+    // CSS animation pause commits on a render frame. Use the actual WAAPI
+    // ready promise and next paint before measuring, then demand exact equality
+    // for the entire later 6.5s hold. Do not tolerate cumulative movement.
+    if(checkGeometry)await page.evaluate(async()=>{
+      await new Promise(resolve=>requestAnimationFrame(resolve));
+      const animations=document.getAnimations().filter(a=>a.animationName==='smoke-wisp-drift');
+      if(animations.length!==1)throw new Error('expected exactly one physical smoke animation');
+      await animations[0].ready;
+      if(animations[0].playState!=='paused')throw new Error('smoke pause did not commit');
+      await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    });
     const pausedDrift=checkGeometry?await drift():null;if(checkGeometry)assert.equal(pausedDrift.state,'paused');
     await page.locator('#heroMedia').click();
     const manual=await palette(page);assert.notEqual(manual,paused);
