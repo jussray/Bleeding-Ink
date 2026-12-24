@@ -55,3 +55,44 @@ jobs:
             echo "::warning::Public HTTP probe reported FAIL; see separated evidence states above"
           fi
           exit "$probe_status"
+
+  browser-evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    env:
+      PROOF_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+      PROOF_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+      PROOF_DIR: ${{ runner.temp }}/bleeding-ink-browser-proof
+      BASELINE_HTML: ${{ runner.temp }}/bleeding-ink-before.html
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Confirm exact checked out head and materialize baseline
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$PROOF_HEAD"
+          git show "$PROOF_BASE:website/index.html" > "$BASELINE_HTML"
+      - name: Install locked browser test dependencies
+        working-directory: website/tests/browser-proof
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Install pinned Chromium and runner dependencies
+        working-directory: website/tests/browser-proof
+        run: npx --no-install playwright install --with-deps chromium
+      - name: Capture real desktop and phone preview, motion, and interaction proof
+        working-directory: website/tests/browser-proof
+        run: node proof.mjs
+      - name: Preserve exact-head preview evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bleeding-ink-browser-proof-${{ github.event.pull_request.head.sha || github.sha }}
+          path: ${{ runner.temp }}/bleeding-ink-browser-proof
+          if-no-files-found: error

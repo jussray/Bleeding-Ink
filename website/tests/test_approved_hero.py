@@ -76,7 +76,9 @@ class ApprovedHeroTests(unittest.TestCase):
         for button in ('smokeColor','smokePause'):
             self.assertTrue(any(tag=='button' and a.get('id')==button and a.get('aria-controls')=='heroMedia' for tag,a in self.elements))
         self.assertIn('mix-blend-mode:color',self.html)
-        self.assertIn('clip-path:polygon(60% 15%,100% 15%,100% 80%,72% 80%,72% 74%,84% 71%,90% 58%,90% 44%,58% 41%)',self.html)
+        self.assertNotIn('clip-path:polygon(',self.html)
+        self.assertIn('radial-gradient(ellipse 17% 11% at 82% 28%',self.html)
+        self.assertIn('transition:opacity 2400ms',self.html)
         self.assertIn('pointer-events:none',self.html)
         self.assertNotIn('hue-rotate(',self.html)
         self.assertIn("smokeArt.addEventListener('click'",self.html)
@@ -84,6 +86,23 @@ class ApprovedHeroTests(unittest.TestCase):
         self.assertIn("phase!=='ended'||routeHref()!=='#top'",self.html)
         self.assertIn("smokeArt.classList.toggle('smoke-static',reduced.matches||smokePaused||phase==='paused')",self.html)
         self.assertIn('transition:none!important',self.html)
+
+    def test_frameless_viewport_and_soft_edge_preserve_primary_art(self):
+        self.assertIn('.hero{min-height:100svh;isolation:isolate;overflow:hidden;display:grid',self.html)
+        self.assertIn('url("assets/hero-v10-poster.png") center 60% / cover',self.html)
+        self.assertIn('filter:blur(72px) brightness(.24)',self.html)
+        self.assertIn('aspect-ratio:1024/1462',self.html)
+        self.assertIn('calc((100svh - 80px) * .7004104)',self.html)
+        self.assertIn('background:transparent;border:0;outline:0;box-shadow:none',self.html)
+        self.assertIn('mask-composite:intersect',self.html)
+        self.assertIn('body:has(#about:target,#experience:target,#artists:target,#baskets:target,#book:target,#visit:target,#reviews:target,#contact:target,#contactInfo:target) .hero{display:none}',self.html)
+        self.assertIn('black 4%,black 96%',self.html)
+        self.assertIn('.hero-toolbar button{min-height:44px',self.html)
+        self.assertIn('border:0;background:transparent;box-shadow:none',self.html)
+        self.assertIn(':focus-visible{outline:2px solid var(--bone)',self.html)
+        self.assertIn('#heroMotion,#smokePause{display:none!important}',self.html)
+        self.assertNotIn('clip-path:polygon(',self.html)
+        self.assertNotIn('hue-rotate(',self.html)
 
     def test_reduced_motion_and_no_second_puddle_or_smoke_animation(self):
         self.assertIn('prefers-reduced-motion: reduce',self.html)
