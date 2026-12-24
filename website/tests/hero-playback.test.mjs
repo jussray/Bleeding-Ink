@@ -23,7 +23,7 @@ function fixture({reduced=false,rejectPlayback=false,deferPlayback=false,frameCa
   const ids=['year','menuBtn','mobileNav','bookingButton','bookingDialog','modalClose','modalDone','heroVideo','heroPoster','heroMotion','heroMedia','smokeTintA','smokeTintB','smokeColor','smokePause','smokeStatus'];
   const elements=Object.fromEntries(ids.map(id=>[id,new Element()]));
   const {heroVideo:video,heroPoster:poster,heroMotion:motion}=elements;
-  video.hidden=true;motion.hidden=true;video.dataset={src:'assets/hero-v10.mp4'};video.paused=true;video.ended=false;video.currentTime=0;video.playCalls=0;video.readyState=readyState;
+  video.hidden=true;motion.hidden=true;video.dataset={src:'assets/hero-v11.mp4'};video.paused=true;video.ended=false;video.currentTime=0;video.playCalls=0;video.readyState=readyState;
   Object.defineProperty(video,'src',{get:()=>video.getAttribute('src'),set:v=>video.setAttribute('src',v)});
   let resolvePlay,rejectPlay;
   video.play=()=>{video.playCalls++;
@@ -52,7 +52,7 @@ const tick=async()=>{await new Promise(resolve=>setImmediate(resolve));await new
 
 test('normal motion attempts exact muted media, pause, resume and final-frame hold',async()=>{
   const f=fixture();await tick();
-  assert.equal(f.video.src,'assets/hero-v10.mp4');
+  assert.equal(f.video.src,'assets/hero-v11.mp4');
   assert.equal(f.video.muted,true);assert.equal(f.video.hidden,false);
   assert.equal(f.poster.hidden,true);assert.equal(f.video.playCalls,1);
   f.motion.dispatch('click');assert.equal(f.video.paused,true);assert.equal(f.motion.textContent,'Resume animation');
@@ -203,4 +203,19 @@ test('unsupported blend mode exposes no pretend control and does not alter origi
   const f=fixture({smokeSupported:false});await tick();endClip(f);
   assert.equal(f.elements.smokeColor.hidden,true);assert.equal(f.elements.smokePause.hidden,true);
   assert.equal(f.intervals.size,0);f.elements.heroMedia.dispatch('click');assert.equal(f.smokeTone(),null);
+});
+
+test('original smoke texture drifts only on final hold; pause freezes and replay/reduced/navigation clear it',async()=>{
+  const f=fixture();await tick();
+  const art=f.elements.heroMedia.classList;
+  assert.equal(art.contains('smoke-flow'),false);
+  f.elements.heroMedia.dispatch('click');assert.equal(art.contains('smoke-flow'),false);
+  endClip(f);assert.equal(art.contains('smoke-flow'),true);
+  f.elements.smokePause.dispatch('click');assert.equal(art.contains('smoke-flow'),true);assert.equal(art.contains('smoke-static'),true);
+  f.elements.smokePause.dispatch('click');assert.equal(art.contains('smoke-static'),false);
+  f.motion.dispatch('click');await tick();assert.equal(art.contains('smoke-flow'),false);
+  endClip(f);assert.equal(art.contains('smoke-flow'),true);
+  f.preference.matches=true;f.preference.change();assert.equal(art.contains('smoke-flow'),false);
+  f.preference.matches=false;f.preference.change();await tick();endClip(f);
+  f.navigate('#about');assert.equal(art.contains('smoke-flow'),false);
 });
