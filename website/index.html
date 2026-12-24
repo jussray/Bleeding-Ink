@@ -173,7 +173,25 @@
       .footer-top{display:block}.footer-links{margin-top:33px}.footer-bottom{flex-wrap:wrap}
     }
     @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}[data-reveal]{opacity:1;transform:none}}
+
+    /* Named fragment views retain existing bookmarks while home stays the approved hero. */
+    @supports selector(body:has(:target)){
+      .studio-view{display:none}
+      body:not(:has(#about:target,#experience:target,#artists:target,#baskets:target,#book:target,#visit:target,#reviews:target,#contact:target,#contactInfo:target)) .hero{display:block}
+      body:has(#about:target,#experience:target) .about-view,
+      body:has(#artists:target,#baskets:target) .gallery-view,
+      body:has(#book:target) .book-view,
+      body:has(#visit:target,#reviews:target,#contact:target,#contactInfo:target) .contact-view{display:block}
+    }
+    .header{position:sticky;top:0}
+    #top .studio-view :target{scroll-margin-top:90px}
+    .section-nav{display:flex;justify-content:center;gap:24px;padding:18px 20px;color:var(--bone);font:600 11px var(--label)}
+    .section-nav a{text-decoration:underline;text-underline-offset:5px}
+    .hero-toolbar{justify-content:center}
+    .hero-media{width:min(100%,1024px,calc((100svh - 130px) * .7004104))}
+    .hero-toolbar:has(.hero-motion-control[hidden]){display:none}
   </style>
+  <noscript><style>@media(max-width:760px){.mobile-menu-btn{display:none}.mobile-nav{display:flex;position:static}.header{position:relative}}</style></noscript>
 </head>
 <body>
 <header class="header">
@@ -192,18 +210,19 @@
   </nav>
 </header>
 <main id="top">
-  <section class="hero" aria-labelledby="hero-title">
+  <section class="hero studio-view" aria-labelledby="hero-title">
     <h1 class="visually-hidden" id="hero-title">Bleeding Ink Tattoo Studio</h1>
     <div class="hero-media" id="heroMedia">
       <img id="heroPoster" src="assets/hero-v10-poster.png" width="1024" height="1462" alt="" fetchpriority="high">
       <video id="heroVideo" data-src="assets/hero-v10.mp4" muted playsinline preload="none" width="768" height="1096" aria-hidden="true" hidden></video>
     </div>
     <div class="hero-toolbar">
-      <a href="#about">Scroll to enter ↓</a>
       <button id="heroMotion" class="hero-motion-control" type="button" aria-controls="heroVideo" hidden>Play animation</button>
     </div>
   </section>
 
+  <div class="studio-view about-view">
+  <nav class="section-nav" aria-label="About navigation"><a href="#about">Our story</a><a href="#experience">The experience</a></nav>
   <section id="about" class="chapter" aria-labelledby="about-title">
     <div class="container intro-layout">
       <div data-reveal>
@@ -249,6 +268,9 @@
       </div>
     </div>
   </section>
+  </div>
+  <div class="studio-view gallery-view">
+  <nav class="section-nav" aria-label="Gallery navigation"><a href="#artists">Artists</a><a href="#baskets">Baskets</a></nav>
   <section id="artists" class="studio-section" aria-labelledby="artists-title">
     <div class="container">
       <div class="studio-row" data-reveal><div><span class="eyebrow">Meet the people behind the ink</span><h2 class="section-heading" id="artists-title">The <em>artists.</em></h2></div><p class="body-copy">Artist introductions and portfolios are coming soon. Check back to meet the people behind the work.</p></div>
@@ -261,9 +283,12 @@
       <div class="basket-art glass" aria-label="Decorative gothic letter B" data-reveal><span>B</span></div>
     </div>
   </section>
-  <section id="book" class="booking" aria-labelledby="booking-title">
+  </div>
+  <section id="book" class="booking studio-view book-view" aria-labelledby="booking-title">
     <div class="container"><div class="booking-box glass" data-reveal><span class="eyebrow">Make it permanent</span><h2 class="section-heading" id="booking-title">Ready to <em>leave a mark?</em></h2><p class="body-copy">Your idea deserves a real conversation. Online booking isn't available on this page yet. Check back for appointment details.</p><div class="booking-actions"><button class="btn btn-red" type="button" id="bookingButton">Booking information</button><a href="#visit" class="btn btn-outline">Find the studio ↗</a></div></div></div>
   </section>
+  <div class="studio-view contact-view">
+  <nav class="section-nav" aria-label="Contact navigation"><a href="#visit">Visit the studio</a><a href="#reviews">Reviews</a><a href="#contact">Contact details</a></nav>
   <section class="local-hub" id="visit" aria-labelledby="visit-title">
     <div class="container"><span class="eyebrow">Find us · Share your experience</span>
       <h2 class="section-heading" id="visit-title">The <em>real-world</em> details.</h2>
@@ -282,8 +307,9 @@
       </div>
     </div>
   </section>
+  </div>
 </main>
-<footer class="footer" id="contact">
+<footer class="footer studio-view contact-view" id="contact">
   <div class="container">
     <div class="footer-top"><div><div class="footer-brand">BLEEDING <strong>INK.</strong></div><p class="footer-info" id="contactInfo">Bleeding Ink Tattoo · Tattoo studio &amp; novelty baskets<br>Studio contact details coming soon</p></div><nav class="footer-links" aria-label="Footer navigation"><a href="#about">Story</a><a href="#artists">Artists</a><a href="#baskets">Baskets</a><a href="#book">Book</a><a href="#reviews">Reviews</a><a href="#top">Back to top ↑</a></nav></div>
     <div class="footer-bottom"><span>© <span id="year"></span> Bleeding Ink Tattoo &nbsp;·&nbsp; Preview concept</span><span>IF YOU AIN'T TATTED YOU SCATTED</span></div>
@@ -411,13 +437,25 @@
       // Deliberately keep the final hero frame visible, not a reset loop.
     });
     video.addEventListener('error',still);
-    function respectMotion(){
-      if(reduced.matches){still();if(video.hasAttribute('src')){video.removeAttribute('src');video.load();}}
-      else playClip();
+    // Normal hash navigation keeps old deep links and browser back/forward working.
+    const routeLinks={about:'#about',experience:'#about',artists:'#artists',baskets:'#artists',book:'#book',visit:'#contact',reviews:'#contact',contact:'#contact',contactInfo:'#contact'};
+    function routeHref(){return routeLinks[(window.location?.hash||'').slice(1)]||'#top';}
+    function syncNavigation(){
+      for(const link of document.querySelectorAll('.desktop-nav a,.mobile-nav a')){
+        if(link.getAttribute('href')===routeHref())link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+      }
     }
+    function respectMotion(){
+      if(reduced.matches||routeHref()!=='#top'){
+        still();if(video.hasAttribute('src')){video.removeAttribute('src');video.load();}
+      }else if(phase!=='playing'&&phase!=='ended'&&phase!=='starting')playClip();
+    }
+    function routeChanged(){syncNavigation();respectMotion();}
+    window.addEventListener?.('hashchange',routeChanged);
     if(typeof reduced.addEventListener==='function')reduced.addEventListener('change',respectMotion);
     else if(typeof reduced.addListener==='function')reduced.addListener(respectMotion);
-    respectMotion();
+    routeChanged();
   })();
 </script>
 </body>

@@ -19,7 +19,7 @@ class Element {
   showModal(){this.open=true}
   close(){this.open=false}
 }
-function fixture({reduced=false,rejectPlayback=false,deferPlayback=false,frameCallbacks=true,manualFrame=false,readyState=2}={}){
+function fixture({reduced=false,rejectPlayback=false,deferPlayback=false,frameCallbacks=true,manualFrame=false,readyState=2,hash=''}={}){
   const ids=['year','menuBtn','mobileNav','bookingButton','bookingDialog','modalClose','modalDone','heroVideo','heroPoster','heroMotion'];
   const elements=Object.fromEntries(ids.map(id=>[id,new Element()]));
   const {heroVideo:video,heroPoster:poster,heroMotion:motion}=elements;
@@ -41,8 +41,10 @@ function fixture({reduced=false,rejectPlayback=false,deferPlayback=false,frameCa
   const timing={requestAnimationFrame:cb=>setImmediate(cb),cancelAnimationFrame:id=>clearImmediate(id),setTimeout:cb=>{const id=++nextId;timers.set(id,cb);return id},clearTimeout:id=>timers.delete(id)};
   const preference={matches:reduced,addEventListener(_,cb){this.change=cb}};
   const document={getElementById:id=>elements[id],querySelectorAll:()=>[],documentElement:{classList:{add(){}}}};
-  vm.runInNewContext(source,{document,window:{matchMedia:()=>preference,...timing},Date});
-  return {video,poster,motion,preference,elements,resolvePlay:()=>resolvePlay?.(),rejectPlay:()=>rejectPlay?.(),frame,fallback};
+  const location={hash}, listeners=new Map();
+  vm.runInNewContext(source,{document,window:{matchMedia:()=>preference,location,addEventListener:(name,cb)=>listeners.set(name,cb),...timing},Date});
+  const navigate=hash=>{location.hash=hash;listeners.get('hashchange')?.()};
+  return {video,poster,motion,preference,elements,navigate,resolvePlay:()=>resolvePlay?.(),rejectPlay:()=>rejectPlay?.(),frame,fallback};
 }
 const tick=async()=>{await new Promise(resolve=>setImmediate(resolve));await new Promise(resolve=>setImmediate(resolve));};
 
@@ -116,4 +118,26 @@ test('switching to reduced motion during first-frame wait prevents stale reveal'
   const f=fixture({manualFrame:true});await tick();assert.equal(f.poster.hidden,false);
   f.preference.matches=true;f.preference.change();f.frame();f.fallback();await tick();
   assert.equal(f.poster.hidden,false);assert.equal(f.video.getAttribute('src'),null);assert.equal(f.motion.hidden,true);
+});
+
+test('deep links do not autoplay hidden hero; normal navigation returns to home and unloads media when leaving',async()=>{
+  const f=fixture({hash:'#reviews'});await tick();
+  assert.equal(f.video.getAttribute('src'),null);
+  assert.equal(f.video.playCalls,0);
+  f.navigate('#top');await tick();
+  assert.equal(f.video.playCalls,1);
+  assert.equal(f.poster.hidden,true);
+  f.navigate('#about');await tick();
+  assert.equal(f.video.paused,true);
+  assert.equal(f.video.getAttribute('src'),null);
+  assert.equal(f.poster.hidden,false);
+  f.navigate('#top');await tick();
+  assert.equal(f.video.playCalls,2);
+});
+test('back/forward between studio views cannot expose stale hero frames',async()=>{
+  const f=fixture({deferPlayback:true,manualFrame:true});await tick();
+  f.navigate('#baskets');
+  f.resolvePlay();await tick();f.frame();
+  assert.equal(f.poster.hidden,false);
+  assert.equal(f.video.getAttribute('src'),null);
 });
