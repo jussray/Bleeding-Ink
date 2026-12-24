@@ -17,6 +17,11 @@ jobs:
           python-version: '3.12'
       - name: Run build and packaging regression tests
         run: python -m unittest discover -s tests -v
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Exercise approved hero playback and motion fallback fixture
+        run: node --test tests/hero-playback.test.mjs
       - name: Rebuild prelaunch website and compare committed output
         run: |
           python build.py --output /tmp/bleeding-ink-preview.html

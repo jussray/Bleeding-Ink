@@ -1,0 +1,80 @@
+"""Protect the exact founder-approved V10 image/video integration."""
+import hashlib
+import re
+import struct
+import unittest
+from html.parser import HTMLParser
+from pathlib import Path
+from build import build
+import json
+
+SITE = Path(__file__).resolve().parents[1]
+VIDEO = 'assets/hero-v10.mp4'
+POSTER = 'assets/hero-v10-poster.png'
+VIDEO_SHA = '11f5cf3d980fa7c9f052a693a479b08148b729e91be1a36a0d74592143cac42c'
+POSTER_SHA = 'f32f6d04d13cce99d84cf24b12d84db3bfe3745aaebf0f2737ba6b0a8351dfd3'
+
+class Elements(HTMLParser):
+    def __init__(self, page):
+        super().__init__()
+        self.elements = []
+        self.feed(page)
+    def handle_starttag(self, tag, attrs):
+        self.elements.append((tag, dict(attrs)))
+
+class ApprovedHeroTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.html = (SITE/'index.html').read_text(encoding='utf-8')
+        cls.elements = Elements(cls.html).elements
+
+    def test_exact_approved_asset_hashes(self):
+        for rel, digest in [(VIDEO, VIDEO_SHA), (POSTER, POSTER_SHA)]:
+            with self.subTest(asset=rel):
+                self.assertEqual(hashlib.sha256((SITE/rel).read_bytes()).hexdigest(), digest)
+        data=(SITE/POSTER).read_bytes()
+        self.assertEqual(data[:8], b'\x89PNG\r\n\x1a\n')
+        self.assertEqual(struct.unpack('>II',data[16:24]),(1024,1462))
+
+    def test_real_dom_controls_and_single_nonlooping_silent_video(self):
+        videos=[a for tag,a in self.elements if tag=='video']
+        self.assertEqual(len(videos),1)
+        v=videos[0]
+        self.assertEqual(v['data-src'],VIDEO)
+        self.assertNotIn('src',v) # reduced/no-JS loads no motion file.
+        self.assertNotIn('loop',v)
+        self.assertNotIn('autoplay',v)
+        self.assertIn('muted',v)
+        self.assertIn('playsinline',v)
+        self.assertEqual(v['preload'],'none')
+        self.assertTrue(any(tag=='img' and a.get('src')==POSTER for tag,a in self.elements))
+        self.assertTrue(any(tag=='button' and a.get('aria-controls')=='heroVideo' for tag,a in self.elements))
+        anchors={a.get('href') for tag,a in self.elements if tag=='a'}
+        actual_ids={a.get('id') for _,a in self.elements}
+        for route in ('#top','#about','#artists','#book','#contact'):
+            self.assertIn(route,anchors)
+            self.assertIn(route[1:],actual_ids)
+
+    def test_reduced_motion_and_no_second_puddle_or_smoke_animation(self):
+        self.assertIn('prefers-reduced-motion: reduce',self.html)
+        self.assertIn("video.removeAttribute('src');video.load();",self.html)
+        self.assertIn("video.addEventListener('ended'",self.html)
+        self.assertIn('poster.hidden=false',self.html)
+        self.assertIn('.hero-media video{z-index:1}',self.html)
+        self.assertIn('.hero-media #heroPoster{z-index:2;pointer-events:none}',self.html)
+        self.assertIn('requestVideoFrameCallback',self.html)
+        self.assertIn('video.readyState<2',self.html)
+        self.assertIn('object-fit:contain',self.html)
+        self.assertNotIn('id="inkDrop"',self.html)
+        self.assertNotIn('id="puddle"',self.html)
+        self.assertNotIn("drop.addEventListener('animationiteration'",self.html)
+        self.assertIn('content="noindex,nofollow"',self.html)
+        self.assertNotIn('application/ld+json',self.html)
+        studio=json.loads((SITE/'studio.json').read_text())
+        self.assertFalse(studio['bookingUrl'])
+
+    def test_generated_entrypoint_is_exact_template_build(self):
+        studio=json.loads((SITE/'studio.json').read_text())
+        self.assertEqual(self.html,build(studio,release=False))
+
+if __name__=='__main__': unittest.main()
