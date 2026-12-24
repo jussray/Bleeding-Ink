@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
+import { resolve, relative } from 'node:path';
 import { createHash } from 'node:crypto';
 import { chromium } from 'playwright';
 
@@ -46,14 +46,16 @@ const palette=page=>page.evaluate(()=>document.querySelector('.smoke-tint.active
 const frameInfo=page=>page.evaluate(()=>{const v=document.getElementById('heroVideo');return {time:v.currentTime,duration:v.duration,ended:v.ended,paused:v.paused,muted:v.muted,decoded:v.readyState,videoHidden:v.hidden,posterHidden:document.getElementById('heroPoster').hidden}});
 const screen=async(page,tag)=>{await page.screenshot({path:resolve(out,tag+'.png')});receipt.checks.push({image:tag+'.png',frame:await frameInfo(page)})};
 const options=({name,...config})=>({...config,deviceScaleFactor:1});
-const newPage=async(layout,motion='no-preference')=>{
-  const context=await browser.newContext({...options(layout),reducedMotion:motion});
+const newPage=async(layout,motion='no-preference',record=false)=>{
+  const context=await browser.newContext({...options(layout),reducedMotion:motion,...(record?{recordVideo:{dir:resolve(out,'motion-'+layout.name),size:layout.viewport}}:{})});
   await context.route('**/*',route=>route.request().url().startsWith(origin+'/')?route.continue():route.abort());
   const page=await context.newPage();return {context,page};
 };
 const waitTime=(page,t)=>page.waitForFunction(x=>{const v=document.querySelector('#heroVideo');return v.currentTime>=x&&v.readyState>=2&&!v.hidden&&document.querySelector('#heroPoster').hidden},t,{timeout:20000});
 async function runMotion(layout,path,label,checkGeometry){
-  const {context,page}=await newPage(layout);
+  const {context,page}=await newPage(layout,'no-preference',checkGeometry);
+  const recording=page.video();
+  const drift=()=>page.evaluate(()=>{const n=document.querySelector('.smoke-drift');if(!n)return null;const st=getComputedStyle(n),a=getComputedStyle(n,'::before');return {opacity:st.opacity,display:st.display,mask:st.maskImage,transform:a.transform,state:a.animationPlayState,name:a.animationName}});
   try{
     await page.goto(origin+path,{waitUntil:'domcontentloaded'});
     await waitTime(page,.2);
@@ -63,6 +65,7 @@ async function runMotion(layout,path,label,checkGeometry){
       return {headerGlass:glass('.header','::before'),toolbarGlass:glass('.hero-toolbar','::before'),headerSurface:glass('.header'),toolbarControl:glass('#heroMotion'),width:innerWidth,height:innerHeight,hero:{x:h.x,y:h.y,width:h.width,height:h.height},art:{x:m.x,y:m.y,width:m.width,height:m.height},border:s.borderWidth,shadow:s.boxShadow,mask:s.maskImage,scrollWidth:document.documentElement.scrollWidth};
     });
     receipt.checks.push({label,geometry});
+    if(checkGeometry)assert.equal((await drift()).opacity,'0','no duplicate smoke before approved film ends');
     if(checkGeometry){
       assert.ok(Math.abs(geometry.hero.width-geometry.width)<2&&Math.abs(geometry.hero.height-geometry.height)<2&&Math.abs(geometry.hero.y)<2,'full viewport stage');
       assert.ok(Math.abs(geometry.art.width/geometry.art.height-1024/1462)<.02,'art aspect preserved');
@@ -81,29 +84,32 @@ async function runMotion(layout,path,label,checkGeometry){
     const held=await frameInfo(page);assert.equal(held.ended,true);assert.equal(held.videoHidden,false);assert.equal(held.muted,true);assert.ok(Math.abs(held.duration-held.time)<.1);
     assert.equal(await palette(page),'#9d52f0');
     await page.waitForTimeout(2600);await screen(page,label+'-final-violet');
+    if(checkGeometry){const a=await drift();assert.equal(a.name,'smoke-wisp-drift');assert.equal(a.state,'running');assert.notEqual(a.mask,'none');assert.notEqual(a.opacity,'0');await page.waitForTimeout(500);const b=await drift();assert.notEqual(a.transform,b.transform,'real drifting texture changes with time');receipt.checks.push({label,driftStart:a,driftNext:b});}
     await page.waitForFunction(()=>document.querySelector('.smoke-tint.active')?.style.getPropertyValue('--smoke-tone')==='#38d9ee',null,{timeout:8000});
     await page.waitForTimeout(2450);await screen(page,label+'-auto-aurora');
     assert.equal((await frameInfo(page)).time,held.time,'original movie held');
     await page.locator('#smokePause').click();
     const paused=await palette(page);
+    const pausedDrift=checkGeometry?await drift():null;if(checkGeometry)assert.equal(pausedDrift.state,'paused');
     await page.locator('#heroMedia').click();
     const manual=await palette(page);assert.notEqual(manual,paused);
     await screen(page,label+'-tap-next');
     await page.waitForTimeout(6500);assert.equal(await palette(page),manual,'pause freezes automatic smoke');
     assert.equal((await frameInfo(page)).time,held.time);
+    if(checkGeometry){assert.equal((await drift()).transform,pausedDrift.transform,'paused real drift remains stationary');receipt.checks.push({label,pausedDrift});}
     if(layout.isMobile)await page.locator('#menuBtn').click();
     await page.locator(layout.isMobile?'#mobileNav a[href="#about"]':'.desktop-nav a[href="#about"]').click();
     await page.waitForFunction(()=>!document.querySelector('#heroVideo').hasAttribute('src'));
     assert.equal(await page.locator('.hero').isVisible(),false);assert.equal(await page.locator('#about').isVisible(),true);
     receipt.checks.push({label,normalMotion:'pass',autoPalette:'pass',tap:'pass',pause:'pass',navigation:'pass'});
-  }finally{await context.close()}
+  }finally{await context.close();if(recording)receipt.checks.push({label,recording:relative(out,await recording.path()),scope:'actual browser recording, muted original media'})}
 }
 async function runReduced(layout){
   const {context,page}=await newPage(layout,'reduce');
   let requests=0;page.on('request',req=>{if(req.url().endsWith('/assets/hero-v10.mp4'))requests++});
   try{
     await page.goto(origin+'/',{waitUntil:'networkidle'});
-    const v=await frameInfo(page);assert.equal(v.videoHidden,true);assert.equal(v.posterHidden,false);assert.equal(requests,0);
+    const v=await frameInfo(page);assert.equal(v.videoHidden,true);assert.equal(v.posterHidden,false);assert.equal(requests,0);assert.equal(await page.locator('.smoke-drift').isVisible(),false);
     await page.locator('#smokeColor').click();assert.equal(await palette(page),'#9d52f0');
     await screen(page,layout.name+'-reduced-manual');
     await page.waitForTimeout(6500);assert.equal(await palette(page),'#9d52f0');assert.equal(requests,0);

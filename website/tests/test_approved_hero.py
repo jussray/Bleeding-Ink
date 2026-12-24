@@ -114,6 +114,16 @@ class ApprovedHeroTests(unittest.TestCase):
         self.assertIn('.mobile-nav.open{background:rgba(12,9,12,.48);border:0;',self.html)
         self.assertIn('background:transparent;border:0;outline:0;box-shadow:none',self.html)
 
+    def test_post_film_drift_uses_only_approved_smoke_texture(self):
+        self.assertTrue(any(tag=='div' and a.get('class')=='smoke-drift' and a.get('aria-hidden')=='true' for tag,a in self.elements))
+        self.assertIn('background:url("assets/hero-v10-poster.png") center / 100% 100%',self.html)
+        self.assertIn('radial-gradient(ellipse 15% 13% at 84% 27%',self.html)
+        self.assertIn('radial-gradient(ellipse 8% 15% at 97% 52%',self.html)
+        self.assertIn("smokeArt.classList.toggle('smoke-flow',smokeSupported&&!reduced.matches&&phase==='ended'&&routeHref()==='#top')",self.html)
+        self.assertIn('.smoke-static .smoke-drift::before{animation-play-state:paused}',self.html)
+        self.assertIn('@media(prefers-reduced-motion:reduce){.hero-media .smoke-drift{display:none!important}}',self.html)
+        self.assertIn("smokeArt.classList.remove('smoke-flow')",self.html)
+
     def test_reduced_motion_and_no_second_puddle_or_smoke_animation(self):
         self.assertIn('prefers-reduced-motion: reduce',self.html)
         self.assertIn("video.removeAttribute('src');video.load();",self.html)

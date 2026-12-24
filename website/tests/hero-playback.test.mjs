@@ -204,3 +204,18 @@ test('unsupported blend mode exposes no pretend control and does not alter origi
   assert.equal(f.elements.smokeColor.hidden,true);assert.equal(f.elements.smokePause.hidden,true);
   assert.equal(f.intervals.size,0);f.elements.heroMedia.dispatch('click');assert.equal(f.smokeTone(),null);
 });
+
+test('original smoke texture drifts only on final hold; pause freezes and replay/reduced/navigation clear it',async()=>{
+  const f=fixture();await tick();
+  const art=f.elements.heroMedia.classList;
+  assert.equal(art.contains('smoke-flow'),false);
+  f.elements.heroMedia.dispatch('click');assert.equal(art.contains('smoke-flow'),false);
+  endClip(f);assert.equal(art.contains('smoke-flow'),true);
+  f.elements.smokePause.dispatch('click');assert.equal(art.contains('smoke-flow'),true);assert.equal(art.contains('smoke-static'),true);
+  f.elements.smokePause.dispatch('click');assert.equal(art.contains('smoke-static'),false);
+  f.motion.dispatch('click');await tick();assert.equal(art.contains('smoke-flow'),false);
+  endClip(f);assert.equal(art.contains('smoke-flow'),true);
+  f.preference.matches=true;f.preference.change();assert.equal(art.contains('smoke-flow'),false);
+  f.preference.matches=false;f.preference.change();await tick();endClip(f);
+  f.navigate('#about');assert.equal(art.contains('smoke-flow'),false);
+});

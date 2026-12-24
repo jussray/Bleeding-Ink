@@ -233,6 +233,25 @@
     .hero-toolbar button:hover{color:var(--bone)}
     .hero-toolbar button[hidden]{display:none!important}
     @media(max-width:460px){.hero-toolbar{gap:4px;padding-inline:5px}.hero-toolbar button{font-size:9px;letter-spacing:.035em;padding-inline:4px}}
+    /* After the approved 13s film settles, gently drift the original poster's
+       right-hand smoke texture inside a fixed feathered mask. No independent
+       ink drop, puddle, second movie, or change to the wordmark. */
+    .hero-media .smoke-drift{position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0;overflow:hidden;
+      -webkit-mask-image:radial-gradient(ellipse 15% 13% at 84% 27%,#000 18%,transparent 100%),radial-gradient(ellipse 8% 15% at 97% 52%,#000 12%,transparent 100%);
+      mask-image:radial-gradient(ellipse 15% 13% at 84% 27%,#000 18%,transparent 100%),radial-gradient(ellipse 8% 15% at 97% 52%,#000 12%,transparent 100%)}
+    .hero-media .smoke-drift::before{content:"";position:absolute;inset:0;
+      background:url("assets/hero-v10-poster.png") center / 100% 100% no-repeat;
+      transform-origin:88% 40%;transform:scale(1.01)}
+    .hero-media.smoke-flow .smoke-drift{opacity:.67}
+    .hero-media.smoke-flow .smoke-drift::before{animation:smoke-wisp-drift 14s ease-in-out infinite}
+    .hero-media.smoke-static .smoke-drift::before{animation-play-state:paused}
+    @keyframes smoke-wisp-drift{
+      0%,100%{transform:translate(0,0) scale(1.01)}
+      24%{transform:translate(-1.1%,-1.7%) scale(1.026) rotate(-.5deg)}
+      51%{transform:translate(.7%,-2.4%) scale(1.04) rotate(.45deg)}
+      77%{transform:translate(1.3%,-.8%) scale(1.025) rotate(.7deg)}
+    }
+    @media(prefers-reduced-motion:reduce){.hero-media .smoke-drift{display:none!important}}
     /* Four soft, overlapping radial fades follow only right-side wisps;
        no polygon or solid colored shape can create a hard tint edge. */
     .hero-media .smoke-tint{position:absolute;inset:0;z-index:3;pointer-events:none;
@@ -272,6 +291,7 @@
     <div class="hero-media" id="heroMedia">
       <img id="heroPoster" src="assets/hero-v10-poster.png" width="1024" height="1462" alt="" fetchpriority="high">
       <video id="heroVideo" data-src="assets/hero-v10.mp4" muted playsinline preload="none" width="768" height="1096" aria-hidden="true" hidden></video>
+      <div class="smoke-drift" aria-hidden="true"></div>
       <div id="smokeTintA" class="smoke-tint" aria-hidden="true"></div><div id="smokeTintB" class="smoke-tint" aria-hidden="true"></div>
     </div>
     <div class="hero-toolbar">
@@ -419,6 +439,7 @@
     function resetSmoke(){
       stopSmokeClock();
       smokeArt.classList.add('smoke-static');
+      smokeArt.classList.remove('smoke-flow');
       smokeLayers.forEach(layer=>layer.classList.remove('active'));
       smokeIndex=-1;
       smokeLayer=0;
@@ -428,6 +449,7 @@
       smokePause.hidden=!smokeSupported||reduced.matches;
       smokePause.textContent=smokePaused?'Resume smoke colors':'Pause smoke colors';
       smokeArt.classList.toggle('smoke-static',reduced.matches||smokePaused||phase==='paused');
+      smokeArt.classList.toggle('smoke-flow',smokeSupported&&!reduced.matches&&phase==='ended'&&routeHref()==='#top');
     }
     function nextSmoke(manual=false){
       if(!smokeSupported||routeHref()!=='#top')return;
